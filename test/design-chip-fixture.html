@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>设计模式开关搬运 · 夹具</title>
+<!--
+  复刻「设计模式」与「识图」的真实归属（源码实证）：
+
+    canvas-workbench（v1.9.63）
+      safeSlot(ctx, 'conversation.input.dock', { id:'dsh-canvas-mode', order:30 })
+      → <div class="dsh-canvas-dock"><button class="dsh-canvas-mode">
+            <span class="dsh-canvas-mode-dot"></span><span class="dsh-canvas-mode-state">关</span>
+          </button></div>
+
+    dsh-vision-router
+      「识图」渲染在 [data-slot="conversation.input.model"] 里、模型选择器左侧
+
+  宿主把这两处放在**两个不同的 flex 容器**：
+    .row  → .standardControls（right 槽 + model 槽 + 传发）
+    .dock → [data-composer-dock]，独占一行居中
+  所以 CSS 的 order 跨不过去，只能搬：藏原件 + 在模型槽前放代理按钮。
+
+  本夹具断言的是「搬法对不对」：位置、状态同步、转调点击、关掉后复原。
+-->
+<style>
+  :root { color-scheme: dark; }
+  :root {
+    --dsw-alias-label-primary: #f9fafb;
+    --dsw-alias-label-secondary: #cfd3d6;
+    --dsw-alias-label-tertiary: #adb2b8;
+    --dsw-alias-bg-base: #151517;
+    --dsw-alias-border-l1: #ffffff0f;
+    --dsw-alias-border-l2: #ffffff1f;
+    --dsw-alias-interactive-bg-hover: #ffffff14;
+    --dsw-alias-state-business-primary: #4d93f8;
+    --dsw-radius-sm: 9px;
+  }
+  body { margin: 0; background: #121212; color: #f9fafb; font: 14px/20px "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .card { width: 620px; margin: 12px; padding: 8px; border: .5px solid var(--dsw-alias-border-l1); border-radius: 13px; }
+  /* 宿主 .GRgSLq_row：右侧那一行 */
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 8px 6px; }
+  .standardControls { display: flex; align-items: center; gap: 8px; }
+  /* 宿主 .GRgSLq_dock：独占一行、居中 */
+  .dock { display: flex; justify-content: center; align-items: center; gap: 12px; max-width: 100%; padding-top: 4px; }
+  .vision { height: 26px; padding: 0 8px; border: none; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; }
+  .model { height: 26px; padding: 0 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; }
+  /* canvas-workbench 的原样式（节选） */
+  .dsh-canvas-mode { height: 26px; padding: 0 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+  .dsh-canvas-mode-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  #out { margin: 12px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="row">
+    <div class="standardControls" id="controls">
+      <div data-slot="conversation.input.right" style="display:contents"></div>
+      <div data-slot="conversation.input.model" id="modelSlot" style="display:contents">
+        <button class="vision" id="vision">识图</button>
+        <button class="model" id="model">DeepSeek-V4.1-Flash ⌄</button>
+      </div>
+    </div>
+  </div>
+  <div class="dock" data-composer-dock>
+    <div data-slot="conversation.input.dock" id="dockSlot" style="display:contents">
+      <div class="dsh-canvas-dock">
+        <button class="dsh-canvas-mode" id="src" aria-pressed="false" title="设计模式：关">
+          <span class="dsh-canvas-mode-dot"></span>
+          <span class="dsh-canvas-mode-state">关</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<pre id="out">running…</pre>
+
+<script>
+  const lines = []
+  const ok = (cond, name, extra) => lines.push((cond ? 'PASS ' : 'FAIL ') + name + (extra !== undefined && extra !== '' ? ' — ' + extra : ''))
+
+  // 模拟 canvas-workbench 的点击行为：切换自身状态类与文案
+  const src = document.getElementById('src')
+  let srcClicks = 0
+  src.addEventListener('click', () => {
+    srcClicks += 1
+    const on = src.classList.toggle('dsh-canvas-mode-on')
+    src.querySelector('.dsh-canvas-mode-state').textContent = on ? '开' : '关'
+  })
+</script>
+<script>window.__ModuleLoader__ = { load: (def) => { window.__def = def } };</script>
+<script src="../lib/client.js"></script>
+<script>
+  const ReactStub = { createElement: () => null, Component: class { constructor(p) { this.props = p } setState() {} } }
+  const slots = { register: () => () => {}, inject: (_n, factory) => { for (const _ of factory()) {} } }
+  const applied = {}
+  const theme = {
+    getTheme: () => ({ active: 'dark', preference: 'dark', fontSizes: {}, fontFamilies: {}, themes: [], revision: 1 }),
+    setTheme: () => {}, setFontSize: () => {}, register: () => () => {},
+    overrideTokens: (source, tokens) => {
+      applied[source] = tokens
+      for (const [name, pair] of Object.entries(tokens)) document.documentElement.style.setProperty(name, pair.dark)
+      return () => { if (applied[source] === tokens) delete applied[source] }
+    },
+  }
+  const mod = window.__def.factory((id) => (id === 'react' ? ReactStub : {}))
+  mod.apply({ slots, theme, effect: (fn) => fn() })
+
+  const api = window.dshAppleHig
+  const chip = () => document.querySelector('[data-ahig-design="1"]')
+  const modelSlot = document.getElementById('modelSlot')
+
+  // ---- 1. 代理按钮是否被放到模型槽之前（识图左边） ----
+  const c1 = chip()
+  ok(!!c1, '在模型槽前放出了代理按钮')
+  ok(c1 && c1.nextElementSibling === modelSlot, '代理按钮紧挨在模型槽之前（即识图左边）',
+    c1 && c1.nextElementSibling ? (c1.nextElementSibling.id || c1.nextElementSibling.tagName) : 'null')
+  ok(c1 && c1.parentElement && c1.parentElement.classList.contains('standardControls'), '代理按钮与识图同在一个容器里')
+
+  // ---- 2. 原件被藏起来（留在原槽，React 无感） ----
+  ok(src.getAttribute('data-ahig-design-hidden') === '1', '原按钮被隐藏而不是被移走')
+  ok(src.isConnected && src.closest('[data-slot="conversation.input.dock"]') === document.getElementById('dockSlot'),
+    '原按钮仍在 dock 槽里（React 的父容器不变）')
+
+  // ---- 3. 初始状态同步 ----
+  ok(c1 && c1.getAttribute('data-on') === '0', '初始状态读的是原按钮的关')
+  ok(c1 && /设计模式/.test(c1.textContent) && /关/.test(c1.textContent), '代理按钮文案是「设计模式 关」', c1 && c1.textContent)
+
+  // ---- 4. 点击转调原按钮 ----
+  const before = srcClicks
+  c1.click()
+  ok(srcClicks === before + 1, '点击代理按钮会转调原按钮', 'clicks=' + srcClicks)
+  ok(src.classList.contains('dsh-canvas-mode-on'), '原按钮进入开状态（宿主自己的逻辑跑到了）')
+  // 宿主重渲染后由轮询补画；这里手动再同步一次，等价于 900ms 那一拍
+  api.set({ designChip: true })
+  const c2 = chip()
+  ok(c2 && c2.getAttribute('data-on') === '1', '代理按钮跟上了开状态', c2 && c2.getAttribute('data-on'))
+  ok(c2 && /开/.test(c2.textContent), '文案变成「设计模式 开」', c2 && c2.textContent)
+
+  // ---- 5. 关掉开关要完全复原 ----
+  api.set({ designChip: false })
+  ok(!chip(), '关掉后代理按钮被移除')
+  ok(!src.hasAttribute('data-ahig-design-hidden'), '关掉后原按钮恢复可见')
+
+  // ---- 6. 原按钮消失时不留孤儿（画布工作台被禁用/卸载） ----
+  api.set({ designChip: true })
+  const c3 = chip()
+  ok(!!c3, '重新开启后代理按钮回来')
+  const dock = document.getElementById('dockSlot')
+  const parked = dock.querySelector('.dsh-canvas-dock')
+  parked.remove()
+  api.set({ designChip: true })
+  ok(!chip(), '原按钮不在了就把代理按钮一起收掉（不留孤儿）')
+
+  // 收尾：把场景复原，便于用 --screenshot 直接看观感
+  dock.appendChild(parked)
+  api.set({ designChip: true })
+  document.getElementById('out').textContent = lines.join('\n')
+</script>
+</body>
+</html>

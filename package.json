@@ -1,6 +1,6 @@
 {
   "name": "dsh-apple-hig",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "type": "module",
   "description": "L0–L3 + 会话区拖拽重排（表现层，纯核心可单测）的 Apple HIG 校正层",
   "keywords": [
@@ -33,7 +33,8 @@
     "test/run-fixture.mjs",
     "test/chrome-fixture.html",
     "test/card-fixture.html",
-    "test/drop-fixture.html"
+    "test/drop-fixture.html",
+    "test/design-chip-fixture.html"
   ],
   "dsh": {
     "client": {
@@ -53,10 +54,11 @@
     "check": "node test/boot-smoke.mjs",
     "check:contrast": "node tools/contrast.mjs",
     "test:boot": "node test/boot-smoke.mjs",
-    "test": "npm run test:boot && npm run test:tabs && npm run test:card && npm run test:drop",
+    "test": "npm run test:boot && npm run test:tabs && npm run test:card && npm run test:drop && npm run test:design",
     "test:tabs": "node test/run-fixture.mjs test/chrome-fixture.html",
     "test:card": "node test/run-fixture.mjs test/card-fixture.html",
-    "test:drop": "node test/run-fixture.mjs test/drop-fixture.html"
+    "test:drop": "node test/run-fixture.mjs test/drop-fixture.html",
+    "test:design": "node test/run-fixture.mjs test/design-chip-fixture.html"
   },
   "author": "Ne_Rn",
   "repository": {
