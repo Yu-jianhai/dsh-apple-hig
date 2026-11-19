@@ -151,8 +151,28 @@
   api.set({ designChip: true })
   ok(!chip(), '原按钮不在了就把代理按钮一起收掉（不留孤儿）')
 
-  // 收尾：把场景复原，便于用 --screenshot 直接看观感
+  // ---- 7. 兜底链：没有插槽属性时按「识图」按钮定位 ----
   dock.appendChild(parked)
+
+  modelSlot.removeAttribute('data-slot')
+  api.set({ designChip: true })
+  const c4 = chip()
+  ok(!!c4 && api.design().mode === 'vision', '没有模型槽时按「识图」按钮兜底', api.design().mode)
+  ok(!!c4 && c4.nextElementSibling === document.getElementById('vision'), '兜底后仍紧挨在识图左侧')
+
+  // ---- 8. 落点全无时不许「凭空消失」 ----
+  const vision = document.getElementById('vision')
+  vision.remove()
+  const controls = document.getElementById('controls')
+  controls.className = 'not-controls'
+  api.set({ designChip: true })
+  ok(!chip(), '落点全无时不留代理按钮')
+  ok(!src.hasAttribute('data-ahig-design-hidden'), '落点全无时原按钮必须保持可见（先藏后失败是个 bug）')
+
+  // 复原场景，便于 --screenshot 看观感
+  controls.className = 'standardControls'
+  modelSlot.setAttribute('data-slot', 'conversation.input.model')
+  modelSlot.insertAdjacentHTML('afterbegin', '<button class="vision" id="vision2">识图</button>')
   api.set({ designChip: true })
   document.getElementById('out').textContent = lines.join('\n')
 </script>
