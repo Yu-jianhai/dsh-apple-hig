@@ -112,9 +112,9 @@
   // ---- 1. 代理按钮是否被放到模型槽之前（识图左边） ----
   const c1 = chip()
   ok(!!c1, '在模型槽前放出了代理按钮')
-  ok(c1 && c1.nextElementSibling === modelSlot, '代理按钮紧挨在模型槽之前（即识图左边）',
+  ok(c1 && c1.nextElementSibling === document.getElementById('vision'), '代理按钮紧挨在「识图」左侧',
     c1 && c1.nextElementSibling ? (c1.nextElementSibling.id || c1.nextElementSibling.tagName) : 'null')
-  ok(c1 && c1.parentElement && c1.parentElement.classList.contains('standardControls'), '代理按钮与识图同在一个容器里')
+  ok(c1 && c1.parentElement === document.getElementById('vision').parentElement, '代理按钮与识图同在一个容器里')
 
   // ---- 2. 原件被藏起来（留在原槽，React 无感） ----
   ok(src.getAttribute('data-ahig-design-hidden') === '1', '原按钮被隐藏而不是被移走')

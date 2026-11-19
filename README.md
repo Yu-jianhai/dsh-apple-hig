@@ -4,7 +4,7 @@
 不改宿主代码、不碰功能布局、每一档都能单独关掉，卸载即完全还原。
 
 - 仓库：<https://github.com/Yu-jianhai/dsh-apple-hig>
-- 版本：0.10.5
+- 版本：0.10.6
 - 作用面：客户端（`module.exports.inject: ['slots','theme']`）；宿主半边是空操作
 - 范围：方案里的 **L0（token）+ L1（排版）+ L2（材质与形状）+ L3（布局）**
 - **v0.10.3 把「● 设计模式 关」搬到「识图」左边**：canvas-workbench（v1.9.63）把它注册在 `conversation.input.dock`（独占一行、居中），而「识图」（dsh-vision-router）在 `.row` 里的 `[data-slot="conversation.input.model"]` —— 两个容器不同，CSS 的 `order` 跨不过去。做法是「藏原件 + 放代理」：原按钮留在原槽只加 `data-ahig-design-hidden`（React 无感，关掉开关摘属性即复原），在模型槽前插一个同款代理按钮，点击转调原按钮的 `.click()`，开/关状态由 900ms 轮询同步；原件被禁用（找不到按钮）时代理自动收掉。新夹具 `test/design-chip-fixture.html` 15 项：位置在识图左侧、原件仍在 dock 槽、状态同步、点击转调、关掉复原、原件消失不留孤儿。
