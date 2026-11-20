@@ -169,6 +169,20 @@
   ok(!chip(), '落点全无时不留代理按钮')
   ok(!src.hasAttribute('data-ahig-design-hidden'), '落点全无时原按钮必须保持可见（先藏后失败是个 bug）')
 
+  // ---- 9. 原件短暂消失 / 再回来：轮询不能被清掉，按钮要自动复原 ----
+  controls.className = 'standardControls'
+  modelSlot.setAttribute('data-slot', 'conversation.input.model')
+  api.set({ designChip: true })
+  ok(api.design().timer === true, '代理轮询在跑')
+  const srcHome = src.parentNode
+  src.remove()
+  const t1 = api.designTick()
+  ok(t1.timer === true, '原件消失时不许把轮询清掉（这就是「过一会儿自己回到原位」的根因）')
+  ok(t1.chip === false, '原件消失时代理按钮收掉，不留孤儿')
+  srcHome.appendChild(src)
+  const t2 = api.designTick()
+  ok(t2.chip === true && api.design().srcHidden === true, '原件回来后代理按钮自动复原、原件重新藏起')
+
   // 复原场景，便于 --screenshot 看观感
   controls.className = 'standardControls'
   modelSlot.setAttribute('data-slot', 'conversation.input.model')

@@ -4,9 +4,10 @@
 不改宿主代码、不碰功能布局、每一档都能单独关掉，卸载即完全还原。
 
 - 仓库：<https://github.com/Yu-jianhai/dsh-apple-hig>
-- 版本：0.10.6
+- 版本：0.10.7
 - 作用面：客户端（`module.exports.inject: ['slots','theme']`）；宿主半边是空操作
 - 范围：方案里的 **L0（token）+ L1（排版）+ L2（材质与形状）+ L3（布局）**
+- **v0.10.7 修「重启后 / 过一会儿设计模式回到原位」**：`syncDesignChip()` 原来在「找不到原件」的分支里直接调用 `stopDesignChip()`，而它会 `clearInterval(rt.designTimer)` —— 启动瞬间 composer 还没挂载（src=null）就把 900ms 轮询永久清掉了，之后无论原件何时出现都不会再同步；会话切换、收起画布让原件暂时消失也是同一条路径。现在拆成「只清 DOM 的 `cleanupDesignChip()`」与「含停表的 `stopDesignChip()`」，原件/落点缺失时只清痕迹、轮询照跑；`startDesignChip()` 也改成幂等（已存在定时器就不再新建）。夹具补三项：轮询在跑、原件消失时轮询不被清、原件回来后代理按钮自动复原。
 - **v0.10.3 把「● 设计模式 关」搬到「识图」左边**：canvas-workbench（v1.9.63）把它注册在 `conversation.input.dock`（独占一行、居中），而「识图」（dsh-vision-router）在 `.row` 里的 `[data-slot="conversation.input.model"]` —— 两个容器不同，CSS 的 `order` 跨不过去。做法是「藏原件 + 放代理」：原按钮留在原槽只加 `data-ahig-design-hidden`（React 无感，关掉开关摘属性即复原），在模型槽前插一个同款代理按钮，点击转调原按钮的 `.click()`，开/关状态由 900ms 轮询同步；原件被禁用（找不到按钮）时代理自动收掉。新夹具 `test/design-chip-fixture.html` 15 项：位置在识图左侧、原件仍在 dock 槽、状态同步、点击转调、关掉复原、原件消失不留孤儿。
 - **v0.9.2 改成 DSH 自己的分段控件规格**（依据仓库 `packages/client/ui-primitives/src/SegmentedTabs.module.css`）：轨道 inset 4px / `radius-lg` / `bg-module-platform`；标签高 34、`padding 0 12`、14px·20px；选中块 `radius-md` + 0.5px `border-l3` + `bg-layer-3`，用轨道 `::before` + `transform 180ms ease` 滑动；未选 400 次级色、选中 600 主色；窄容器自动退到 sm 档（inset 2 / 高 30 / 选中 500），再窄就整条退回宿主下划线。同名标签加右上角序号（`上下文 1 / 2`，tooltip 注明来源插件），不改文案。夹具 22 项（含滑轨索引、同名序号、轨道宽 = 5 段 + 8px）。
 - **v0.9.1 按 HIG 的 Segmented Control 规格校准尺寸**：控件高 **24pt**（原 26）、分段**等宽**（取最宽文本 + 2×10px，且不小于 44px）、段间 **1px**（原 2px）、轨道内边距 **2px**、轨道圆角 **7px**、选中块圆角 **5px**（比轨道小一圈）、标签 13px/Medium；未选中用次级色、选中项**浮起一块底色**（不靠改文字色表达选中）；轨道垂直居中，行内上下留白 6/6 对称。夹具补三条断言：分段等宽、选中段与轨道底色不同、24px 高。
