@@ -123,7 +123,11 @@
 
   // ---- 3. 初始状态同步 ----
   ok(c1 && c1.getAttribute('data-on') === '0', '初始状态读的是原按钮的关')
-  ok(c1 && /设计模式/.test(c1.textContent) && /关/.test(c1.textContent), '代理按钮文案是「设计模式 关」', c1 && c1.textContent)
+  const chipBox = c1 ? c1.getBoundingClientRect() : null
+  ok(!!c1 && c1.textContent.trim() === '' && c1.getAttribute('title') === '设计模式：关',
+    '代理按钮是纯图标（文案在 title 里）', c1 && (c1.textContent || '(空)') + ' / ' + (c1 && c1.getAttribute('title')))
+  ok(!!chipBox && chipBox.width <= 28 && chipBox.height <= 28,
+    '代理按钮收成 26px 方形（这排已经挤，图标化省 ~70px）', chipBox ? Math.round(chipBox.width) + 'x' + Math.round(chipBox.height) : 'null')
 
   // ---- 4. 点击转调原按钮 ----
   const before = srcClicks
@@ -134,7 +138,8 @@
   api.set({ designChip: true })
   const c2 = chip()
   ok(c2 && c2.getAttribute('data-on') === '1', '代理按钮跟上了开状态', c2 && c2.getAttribute('data-on'))
-  ok(c2 && /开/.test(c2.textContent), '文案变成「设计模式 开」', c2 && c2.textContent)
+  ok(c2 && c2.getAttribute('title') === '设计模式：开' && c2.getAttribute('aria-pressed') === 'true',
+    '开状态反映在 title 与 aria-pressed 上', c2 && c2.getAttribute('title'))
 
   // ---- 5. 关掉开关要完全复原 ----
   api.set({ designChip: false })
