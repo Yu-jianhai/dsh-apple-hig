@@ -198,7 +198,9 @@
   // 轨道高 = 标签高 + 两侧 inset（mock 实测 42 = 34 + 4×2）
   ok(px(getComputedStyle(list).height) === 42, '轨道高 42px（34 + inset 4×2）', getComputedStyle(list).height)
   const segW0 = Math.round(btns()[0].getBoundingClientRect().width * 10) / 10
-  ok(segW0 > 56 && segW0 < 59, '段宽＝自然宽等分（mock 实测 57.6，而非“最宽文字+24”的 66）', String(segW0))
+  // 显式等宽：段宽 = 最宽的自然宽（「上下文」42 + 两侧 12 = 66），不再靠 flex 分配
+  ok(segW0 >= 64 && segW0 <= 68, '段宽＝最宽自然宽（显式等宽，不依赖 flex 分配）', String(segW0))
+  ok(btns().every((b) => String(b.style.flex).indexOf('0 0 auto') === 0), '按钮不参与伸缩（flex 0 0 auto）', String(btns()[0].style.flex))
   const widths = btns().map((b) => Math.round(b.getBoundingClientRect().width))
   ok(widths.every((w) => w === widths[0]), '分段等宽（HIG：segments 默认等宽）', widths.join('/'))
   ok(widths[0] <= 70, '分段宽度按真实文字量（不被 .tabLabel 的 max-width 撑到 88+24）', widths[0] + 'px')
@@ -266,6 +268,43 @@
   document.getElementById('tabsRow').style.width = '100%'
   const again = api.tabs()
   ok(again.on === true, '恢复宽度后重新画上', String(again.on))
+
+  // ---- 4) 多一个选项（带图标、长文案）：自动降档，且仍然等宽不重叠 ----
+  {
+    document.getElementById('tabsRow').style.width = '760px'
+    const nb = document.createElement('button')
+    nb.type = 'button'
+    nb.setAttribute('role', 'tab')
+    nb.setAttribute('aria-selected', 'false')
+    nb.innerHTML =
+      '<span class="an3WzG_tabLabel"><svg width="12" height="12" aria-hidden="true"></svg>Effort 轨迹</span>'
+    list.appendChild(nb)
+    const six = api.tabs()
+    ok(six.buttons === 6, '新增视图标签被识别（6 段）', String(six.buttons))
+    const size = list.getAttribute('data-ahig-tabs-size')
+    ok(size === 'sm' || size === 'xs', '6 段自动降档（sm/xs）', String(size))
+    const ws = btns().map((b) => Math.round(b.getBoundingClientRect().width))
+    ok(ws.length === 6 && ws.every((w) => w === ws[0]), '六段仍然等宽', ws.join('/'))
+    const ls = btns().map((b) => b.getBoundingClientRect().left)
+    const rs = btns().map((b) => b.getBoundingClientRect().right)
+    let ov = 0
+    for (let i = 1; i < ls.length; i += 1) ov = Math.max(ov, rs[i - 1] - ls[i])
+    ok(ov <= 0, '六段相邻不重叠', 'maxOverlap=' + ov + 'px')
+    ok(btns().every((b) => String(b.style.width) !== ''), '每段都有显式宽度（新增段也被覆盖）', String(btns()[5].style.width))
+    const rowR = document.getElementById('tabsRow').getBoundingClientRect().right
+    ok(list.getBoundingClientRect().right <= rowR + 1, '六段轨道不溢出所在行',
+      Math.round(list.getBoundingClientRect().right) + ' vs ' + Math.round(rowR))
+    // 收窄到放不下时：只允许两种结果——继续降档或整条退回，且都不得溢出
+    document.getElementById('tabsRow').style.width = '520px'
+    const tight = api.tabs()
+    const rowR2 = document.getElementById('tabsRow').getBoundingClientRect().right
+    ok(list.getBoundingClientRect().right <= rowR2 + 1, '收窄后轨道不溢出（降档或退回）',
+      Math.round(list.getBoundingClientRect().right) + ' vs ' + Math.round(rowR2) + ' on=' + tight.on)
+    list.removeChild(nb)
+    document.getElementById('tabsRow').style.width = '100%'
+    api.tabs()
+    ok(btns().length === 5, '移除后回到 5 段', String(btns().length))
+  }
 
   report()
 </script>
