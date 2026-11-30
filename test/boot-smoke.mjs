@@ -376,12 +376,14 @@ ok(observers.filter((o) => !o.disconnected).length === 0, '关掉切换动画后
 globalThis.window.dshAppleHig.set({ transition: true })
 ok(observers.filter((o) => !o.disconnected).length === 1, '重新打开后又挂上（且只有一份）')
 
-const TAB_TYPES = ['click', 'resize']
-ok(docListeners.filter((x) => TAB_TYPES.includes(x.type)).length === 2, '标签条挂了 click/resize 两个监听')
+// v0.10.10：标签条改事件驱动——只挂一个 click（resize 交给 ResizeObserver），不再挂 document resize
+const tabClickCount = () => docListeners.filter((x) => x.type === 'click').length
+const tabResizeCount = () => docListeners.filter((x) => x.type === 'resize').length
+ok(tabClickCount() === 1 && tabResizeCount() === 0, '标签条只挂 click 一个监听（resize 由 ResizeObserver 接管）')
 globalThis.window.dshAppleHig.set({ chrome: false })
-ok(docListeners.filter((x) => TAB_TYPES.includes(x.type)).length === 0, '关掉顶栏档后标签条监听撤掉')
+ok(tabClickCount() === 0 && tabResizeCount() === 0, '关掉顶栏档后标签条监听撤掉')
 globalThis.window.dshAppleHig.set({ chrome: true })
-ok(docListeners.filter((x) => TAB_TYPES.includes(x.type)).length === 2, '重新打开顶栏档又挂上（各一份）')
+ok(tabClickCount() === 1, '重新打开顶栏档又挂上（只有一份）')
 
 console.log('\n偏好落盘')
 const raw = localStorageStub.getItem('dsh-apple-hig:v1')
