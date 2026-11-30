@@ -300,6 +300,20 @@
     const rowR2 = document.getElementById('tabsRow').getBoundingClientRect().right
     ok(list.getBoundingClientRect().right <= rowR2 + 1, '收窄后轨道不溢出（降档或退回）',
       Math.round(list.getBoundingClientRect().right) + ' vs ' + Math.round(rowR2) + ' on=' + tight.on)
+    // 520px 装不下三档、但每段仍够 34px：应当压成等宽 + 标签省略号，而不是整条退回
+    ok(tight.on === true && list.getAttribute('data-ahig-tabs-fit') === 'truncate',
+      '装不下三档时压成等宽并截断标签（保留分段控件）',
+      'on=' + tight.on + ' fit=' + list.getAttribute('data-ahig-tabs-fit'))
+    {
+      const ws2 = btns().map((b2) => Math.round(b2.getBoundingClientRect().width))
+      ok(ws2.length === 6 && Math.max.apply(null, ws2) - Math.min.apply(null, ws2) <= 1,
+        '截断档六段等宽', ws2.join('/'))
+      const l0 = btns()[5]
+      const lab = l0.querySelector('[class*="tabLabel"]')
+      const cs = getComputedStyle(lab)
+      ok(cs.textOverflow === 'ellipsis' && cs.overflow === 'hidden',
+        '截断档标签用省略号而不是溢出压字', cs.textOverflow + '/' + cs.overflow)
+    }
     list.removeChild(nb)
     document.getElementById('tabsRow').style.width = '100%'
     api.tabs()
