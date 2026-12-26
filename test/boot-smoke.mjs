@@ -311,8 +311,8 @@ ok(
   '正文宽度 920 → 780px',
 )
 ok(
-  measureLayer && measureLayer.tokens['--dsh-composer-card-max-width'].dark.includes('780px'),
-  '输入卡宽度 952 → 780px（与正文同宽）',
+  measureLayer && measureLayer.tokens['--dsh-composer-card-max-width'].dark.includes('900px'),
+  '输入卡宽度 952 → 900px（v0.10.19 放宽，让右侧竖排后左侧控件仍能一行）',
 )
 ok(registered.length === 1 && registered[0].name === 'settings.section', '注册了设置分区')
 
