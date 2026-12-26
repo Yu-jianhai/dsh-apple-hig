@@ -4,9 +4,10 @@
 不改宿主代码、不碰功能布局、每一档都能单独关掉，卸载即完全还原。
 
 - 仓库：<https://github.com/Yu-jianhai/dsh-apple-hig>
-- 版本：0.10.12
+- 版本：0.10.13
 - 作用面：客户端（`module.exports.inject: ['slots','theme']`）；宿主半边是空操作
 - 范围：方案里的 **L0（token）+ L1（排版）+ L2（材质与形状）+ L3（布局）**
+- **v0.10.13 电脑控制胶囊紧凑（dsh-windows-mcp 的「AI 控制电脑」）**：该胶囊在 conversation.input.left（order 24），原 28px 高 / padding 0 8 / gap 6 / 13px + 6px 独立圆点（开时带 3px 光晕光晕）≈116px 宽。新增独立开关 `dwmcChip`（默认开）：去掉独立圆点，状态改由按钮自身表达——开启态淡绿底（success 12%）+ 绿色图标 + label-primary 文字，异常态淡琥珀底（warn 14%）+ 琥珀图标，关闭态透明底 + label-secondary 灰；26px 高、12px 字、padding 0 6、gap 4，实测 116→93px（−20%），文字「AI 控制电脑」原样保留。不把文字染绿/琥珀：green-500 白底 2.28:1、amber-500 白底 2.15:1，12px 小字要 4.5:1，浅色靠「有底色/无底色 + 图标色」双线索区分状态。只覆盖 CSS（限定 `button.dwmc-pill`），不改 dsh-windows-mcp 源码；保留 role=switch/aria-checked/aria-label/title 与焦点环。新增夹具 test/dwmc-fixture.html（18 项，含关开关还原 28px、圆点回来）。
 - **v0.10.12 DSH 0.3.0-rc.5 兼容修复**：① 会话切换进场动画失效——新宿主把 scrollBody 收进了 `conversation.hero.frame` 槽锚点（`display:contents`），旧的后代直接子选择器 `[data-conversation-content] > [data-conversation-scroll]` 匹配不到，改为后代选择器；② 顶栏紧凑（`min-height:62px`）一直未真正生效——宿主标题元素是 `<header>`，旧选择器 `div:has(> div > [data-conversation-tabs])` 命中的却是没有盒子的槽锚点；改为 `header:has([data-conversation-tabs])`，夹具同步改成真实 `<header>` 并新增 62px 断言（反证：换回旧选择器 FAIL 76px）；③ 去掉 Montserrat 后回退的 token 名写错（`--dsw-font-family-text-default` 不存在），改为真名 `--dsh-font-family-text-default`；④ cost-meter 1.9.123 起会话费用改为 `button.cm-dp > span.cm-dl`（旧 `.cm-session-cost/.cm-session-amount/.cm-session-detail` 已不存在），底部读数行规则同步到新类名。
 - **v0.10.11 视图标签：装不下三档时改为等宽截断**：md/sm/xs 三档都塞不进可用宽度时，不再整条退回宿主下划线，而是把段宽压到「可用宽度 ÷ 段数」（下限 34px）、标签用省略号，分段控件在任何段数下都留得住；六段「Effort 轨迹 + 双上下文」这类组合也不会再变成下划线样式。
 - **v0.10.10 分段标签的量法与触发源重构（性能）**：量文字从「往 body 插探针 span 再读矩形」改成 **canvas `measureText`**（按 font/letterSpacing 缓存 500 条，canvas 不可用时回退原探针实现），图标宽按元素 `WeakMap` 缓存；触发源从 900ms 轮询改成**事件驱动 + 签名短路**（段数/选中项/文案/当前档位都没变就一次测量都不做），由 `MutationObserver`（childList+subtree+characterData）、`ResizeObserver`（tablist 与其父级）、click 触发，另留 5s 安全网；resize 监听撤掉交给 `ResizeObserver`。外观、三档降级、等宽段、滑轨回读校验、重复名角标、开关语义全部不变。

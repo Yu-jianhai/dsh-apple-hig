@@ -54,6 +54,7 @@ try {
       '--no-first-run',
       '--no-default-browser-check',
       `--user-data-dir=${userDir}`,
+      '--window-size=1280,900',
       '--virtual-time-budget=15000',
       '--dump-dom',
       pathToFileURL(fixture).href,

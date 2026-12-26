@@ -215,6 +215,12 @@ ok(styleEls.length === 1, '注入了一个样式表', String(styleEls.length))
   )
   ok(css.includes('.dsh-mem-pill-hit') && css.includes('.dslt-btn'), '控件行统一覆盖记忆/古籍两个第三方芯片')
   ok(
+    css.includes('html[data-ahig-dwmc="1"] [data-composer-card] button.dwmc-pill') &&
+      css.includes('.dwmc-dot{display:none!important}') &&
+      css.includes('var(--dsw-alias-state-success-primary) 12%'),
+    '电脑控制胶囊紧凑段存在：去掉独立圆点、状态色走按钮底色（v0.10.13）',
+  )
+  ok(
     css.includes('html[data-ahig-sidebar="1"] [data-slot="sidebar"]'),
     '样式表含侧栏段且限定在 sidebar 锚点内（v0.5.0）',
   )
@@ -241,6 +247,7 @@ ok(attrs.get('data-ahig-chrome') === '1', '顶栏开关默认开')
 ok(attrs.get('data-ahig-measure') === '1', '阅读宽度开关默认开')
 ok(attrs.get('data-ahig-chips') === '1', '控件行统一开关默认开（v0.4.0）')
 ok(attrs.get('data-ahig-sidebar') === '1', '侧栏开关默认开（v0.5.0）')
+ok(attrs.get('data-ahig-dwmc') === '1', '电脑控制胶囊紧凑开关默认开（v0.10.13）')
 ok(attrs.get('data-ahig-transition') === '1', '切换动画开关默认开（v0.6.0）')
 
 // 切换动画的触发器：只挂一个 observer、只盯 data-conversation-session 一个属性
