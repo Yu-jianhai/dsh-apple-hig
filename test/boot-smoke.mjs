@@ -215,6 +215,14 @@ ok(styleEls.length === 1, '注入了一个样式表', String(styleEls.length))
   )
   ok(css.includes('.dsh-mem-pill-hit') && css.includes('.dslt-btn'), '控件行统一覆盖记忆/古籍两个第三方芯片')
   ok(
+    css.includes('html[data-ahig-chips="1"] [data-composer-card] .dslt-btn .dslt-icon{display:none!important}'),
+    '古籍前导图标隐藏（v0.10.15）',
+  )
+  ok(
+    css.includes('button.dwmc-pill .dwmc-icon{display:none!important}') && !css.includes('.dwmc-icon{width:14px'),
+    '电脑控制胶囊显示器图标隐藏（v0.10.15）',
+  )
+  ok(
     css.includes('html[data-ahig-dwmc="1"] [data-composer-card] button.dwmc-pill') &&
       css.includes('.dwmc-dot{display:none!important}') &&
       css.includes('var(--dsw-alias-state-success-primary) 12%'),

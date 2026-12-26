@@ -22,6 +22,8 @@
     --dsw-alias-state-success-primary: #22c55e;
     --dsw-alias-state-warn-primary: #f59e0b;
     --dsw-alias-state-idle-primary: #9aa1a8;
+    --dsw-alias-brand-primary: #f9fafb;
+    --dsw-alias-state-warn-primary-alt: #f59e0b;
     --dsw-alias-interactive-bg-hover: #ffffff14;
     --dsw-radius-sm: 9px;
     --dsw-alias-border-l1: #ffffff0f;
@@ -54,6 +56,17 @@
   @media (prefers-reduced-motion:reduce){.dwmc-pill,.dwmc-dot{transition:none}}
   /* 夹具便利：无头环境下虚拟时间不推进 CSS 过渡，禁用过渡以直接读终态（不影响度量/配色断言） */
   .dwmc-pill,.dwmc-dot{transition:none!important}
+  /* ---- 以下逐字抄自 dsh-literature-agents 的 .dslt-btn（古籍芯片基线） ---- */
+  .dslt-btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;
+    border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;
+    color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:1;
+    cursor:pointer;white-space:nowrap;opacity:.72;}
+  .dslt-btn[data-on='1']{opacity:1;color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
+  .dslt-icon{flex:none;width:14px;height:14px;display:block}
+  .dslt-label{flex:none}
+  .dslt-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-idle-primary)}
+  .dslt-btn[data-on='1'] .dslt-dot{background:var(--dsw-alias-brand-primary)}
+  .dslt-btn,.dslt-dot,.dslt-icon{transition:none!important}
 </style>
 </head>
 <body>
@@ -75,6 +88,11 @@
       <span class="dwmc-label">AI 控制电脑</span>
     </button>
   </div>
+  <button type="button" class="dslt-btn" id="lit" data-on="1" aria-pressed="true" title="古籍">
+    <svg class="dslt-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2"></rect></svg>
+    <span class="dslt-label">古籍</span>
+    <span class="dslt-dot"></span>
+  </button>
 </div>
 <pre id="out"></pre>
 
@@ -142,8 +160,12 @@
   ok(bgOff && bgOff.a === 0, '关闭态：透明底', getComputedStyle(off).backgroundColor)
   ok(getComputedStyle(on).color === 'rgb(249, 250, 251)' && getComputedStyle(warn).color === 'rgb(249, 250, 251)', '有底色两态的文字保持 label-primary 高对比', getComputedStyle(on).color)
   ok(getComputedStyle(off).color === 'rgb(207, 211, 214)', '关闭态文字 label-secondary 灰', getComputedStyle(off).color)
-  ok(getComputedStyle(on.querySelector('.dwmc-icon')).color === 'rgb(34, 197, 94)', '开启态图标为成功绿', getComputedStyle(on.querySelector('.dwmc-icon')).color)
-  ok(getComputedStyle(warn.querySelector('.dwmc-icon')).color === 'rgb(245, 158, 11)', '异常态图标为警示琥珀', getComputedStyle(warn.querySelector('.dwmc-icon')).color)
+  ok(getComputedStyle(on.querySelector('.dwmc-icon')).display === 'none', 'AI 控制电脑的显示器 logo 已隐藏（三态都不显示）', getComputedStyle(on.querySelector('.dwmc-icon')).display)
+  // 古籍：前导 logo 隐藏，文字与状态圆点保留
+  const lit = document.getElementById('lit')
+  ok(getComputedStyle(lit.querySelector('.dslt-icon')).display === 'none', '古籍前导 logo 已隐藏', getComputedStyle(lit.querySelector('.dslt-icon')).display)
+  ok(getComputedStyle(lit.querySelector('.dslt-label')).display !== 'none' && lit.querySelector('.dslt-label').textContent === '古籍', '古籍文字保留')
+  ok(getComputedStyle(lit.querySelector('.dslt-dot')).display !== 'none', '古籍状态圆点保留')
   // 三态描边：0.5px，开=绿、异常=琥珀、关=border-l1
   const bOn = parseRgba(getComputedStyle(on).borderTopColor)
   const bWarn = parseRgba(getComputedStyle(warn).borderTopColor)
@@ -164,12 +186,17 @@
   const baseW = Math.round(off.getBoundingClientRect().width)
   ok(baseW > newW, '完整文字 + 新度量：按钮变窄', newW + 'px → 原基线 ' + baseW + 'px（紧凑后 ' + Math.round(newW / baseW * 100) + '%）')
   ok(getComputedStyle(on.querySelector('.dwmc-dot')).display !== 'none', '关开关后独立圆点回来')
+  ok(getComputedStyle(on.querySelector('.dwmc-icon')).display !== 'none', '关开关后显示器 logo 回来')
   const bgOnOff = parseRgba(getComputedStyle(on).backgroundColor)
   ok(bgOnOff && bgOnOff.a === 0, '关开关后开启态不再带底色', getComputedStyle(on).backgroundColor)
   api.set({ dwmcChip: true })
   await sleep(400)
   const bgBack = parseRgba(getComputedStyle(on).backgroundColor)
   ok(px(getComputedStyle(on).height) === 26 && bgBack && bgBack.a > 0.05, '再打开后恢复 26px + 淡绿底')
+  api.set({ chips: false })
+  ok(getComputedStyle(lit.querySelector('.dslt-icon')).display !== 'none', '关掉控件行统一后古籍 logo 回来')
+  api.set({ chips: true })
+  ok(getComputedStyle(lit.querySelector('.dslt-icon')).display === 'none', '再打开后古籍 logo 再次隐藏')
 
   report()
   })()
