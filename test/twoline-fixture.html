@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>两行模式竖排 · 夹具</title>
+<!--
+  复刻宿主输入卡（dsh-client-ui-conversation，0.3.0-rc.5 实测结构）：
+
+    [data-composer-card]
+      └ div.row  (flex-wrap:wrap)
+          ├ div.tools   → 按钮 / modes / [data-slot="conversation.input.left"]  (.dslt-btn / .dwmc-pill / 记忆 / 专家)
+          └ div.trailing → .standardControls([data-slot=conversation.input.right] + [data-slot=conversation.input.model])
+                           + .activity([data-slot=conversation.input.activity]) + 发送按钮
+
+  窄卡片时 trailing 被 flex-wrap 换到第二行；插件应当：
+    · 给 row 打 [data-ahig-twoline="1"]，把右侧「环 → 麦克风 → 发送」竖成一列；
+    · 环放大到 24px，百分比（9px，四位数字 8px）放进环心；
+    · 宽卡片回到单行 → 属性全部撤掉，保持宿主原样。
+-->
+<style>
+  :root { color-scheme: dark; }
+  :root {
+    --dsw-alias-label-primary: #f9fafb;
+    --dsw-alias-label-secondary: #cfd3d6;
+    --dsw-alias-label-tertiary: #adb2b8;
+    --dsw-alias-bg-base: #151517;
+    --dsw-alias-bg-layer-1: #232324;
+    --dsw-alias-border-l1: #ffffff0f;
+    --dsw-alias-border-l2: #ffffff1f;
+    --dsw-alias-interactive-bg-hover: #ffffff14;
+    --dsw-alias-state-business-primary: #4d93f8;
+    --dsw-alias-state-success-primary: #22c55e;
+    --dsw-radius-sm: 9px;
+    --dsw-radius-md: 13px;
+  }
+  body { margin: 0; background: #121212; color: #f9fafb; font: 14px/20px "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .card { width: 420px; margin: 12px; padding: 8px; border: .5px solid var(--dsw-alias-border-l1); border-radius: 13px; box-sizing: border-box; }
+  /* 宿主 .GRgSLq_row / _tools / _trailing / _standardControls */
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 8px 6px; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+  .trailing { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; margin-left: auto; }
+  .standardControls { display: flex; align-items: center; gap: 8px; }
+  .activity { display: flex; align-items: center; }
+  .primary { width: 32px; height: 32px; border-radius: 50%; border: none; background: #4d93f8; color: #fff; flex: none; }
+  .activity button { width: 28px; height: 28px; border: none; background: transparent; color: inherit; }
+  .vision { height: 26px; padding: 0 8px; border: none; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; }
+  .model { height: 26px; padding: 0 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; white-space: nowrap; }
+  .wrap { position: relative; display: inline-flex; flex: 0 0 auto; }
+  .ring { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0; border: none; border-radius: 9px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; line-height: 16px; }
+  .ring svg { display: block; }
+  /* 同排的第三方芯片（只给足尺寸；统一规则由插件注入） */
+  .dslt-btn, .dwmc-pill, .dsh-mem-pill-hit, .aag-btn-wrap button { font: inherit; }
+  #out { margin: 12px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="card" data-composer-card id="card">
+  <div class="row">
+    <div class="tools">
+      <button class="add" aria-haspopup="listbox" title="命令">+</button>
+      <div class="modes">
+        <div data-slot="conversation.input.permission" style="display:contents"><button class="perm">完全权限</button></div>
+      </div>
+      <div data-slot="conversation.input.left" style="display:contents">
+        <button class="dslt-btn"><span class="dslt-icon"></span>古籍<span class="dslt-dot"></span></button>
+        <button class="dwmc-pill" data-state="on"><span class="dwmc-label">AI 控制电脑</span></button>
+        <span class="dsh-mem-pill-hit">记忆·智能</span>
+        <div class="aag-btn-wrap"><button>专家</button></div>
+      </div>
+    </div>
+    <div class="trailing">
+      <div class="standardControls">
+        <div data-slot="conversation.input.right" style="display:contents"></div>
+        <div data-slot="conversation.input.model" style="display:contents">
+          <button class="vision">识图</button>
+          <div class="wrap"><button class="model">DeepSeek-V4.1-Flash Auto → Low ⌄</button></div>
+          <div class="wrap" id="ringWrap">
+            <button class="ring" id="ring" aria-haspopup="dialog" aria-label="上下文已用 34%">
+              <svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="none" stroke="#ffffff1f" stroke-width="2.5"/><path d="M9 2a7 7 0 0 1 6.7 5" fill="none" stroke="#f9fafb" stroke-width="2.5" stroke-linecap="round"/></svg>
+              <span id="ringText">34%</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="activity">
+        <div data-slot="conversation.input.activity" style="display:contents"><button class="mic" aria-label="语音输入">🎙</button></div>
+      </div>
+      <button class="primary" id="primary" aria-label="发送">↑</button>
+    </div>
+  </div>
+</div>
+<div class="card" data-composer-card id="wideCard" style="width: 1020px;">
+  <div class="row" id="wideRow">
+    <div class="tools"><div data-slot="conversation.input.left" style="display:contents"><button class="dslt-btn"><span class="dslt-icon"></span>古籍</button></div></div>
+    <div class="trailing">
+      <div class="standardControls">
+        <div data-slot="conversation.input.model" style="display:contents">
+          <div class="wrap"><button class="model">DeepSeek-V4.1-Flash</button></div>
+          <div class="wrap"><button class="ring" id="ring2" aria-label="上下文已用 12%"><svg width="18" height="18" viewBox="0 0 18 18"></svg><span>12%</span></button></div>
+        </div>
+      </div>
+      <button class="primary">↑</button>
+    </div>
+  </div>
+</div>
+<pre id="out">running…</pre>
+
+<script>window.__ModuleLoader__ = { load: (def) => { window.__def = def } };</script>
+<script src="../lib/client.js"></script>
+<script>
+  const lines = []
+  const ok = (cond, name, extra) => lines.push((cond ? 'PASS ' : 'FAIL ') + name + (extra !== undefined && extra !== '' ? ' — ' + extra : ''))
+  const ReactStub = { createElement: () => null, Component: class { constructor(p) { this.props = p } setState() {} } }
+  const slots = { register: () => () => {}, inject: (_n, factory) => { for (const _ of factory()) {} } }
+  const theme = {
+    getTheme: () => ({ active: 'dark', preference: 'dark', fontSizes: {}, fontFamilies: {}, themes: [], revision: 1 }),
+    setTheme: () => {}, setFontSize: () => {}, register: () => () => {},
+    overrideTokens: (source, tokens) => {
+      for (const [name, pair] of Object.entries(tokens)) document.documentElement.style.setProperty(name, pair.dark)
+      return () => {}
+    },
+  }
+  const mod = window.__def.factory((id) => (id === 'react' ? ReactStub : {}))
+  mod.apply({ slots, theme, effect: (fn) => fn() })
+  const api = window.dshAppleHig
+  const card = document.getElementById('card')
+  const row = card.querySelector('.row')
+  const ring = document.getElementById('ring')
+  const ringText = document.getElementById('ringText')
+  const mic = card.querySelector('.activity')
+  const primary = document.getElementById('primary')
+  const R = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+
+  // 触发一次同步（apply 时已跑过一次；set 会同步重算）
+  api.set({ chips: true })
+
+  // ---- 1. 窄卡片：换行 → 打属性 ----
+  ok(row.hasAttribute('data-ahig-twoline'), '窄卡片 trailing 换行后行上打了 data-ahig-twoline')
+  ok(ring.getAttribute('data-ahig-ring') === '1', '百分比按钮被标记为环')
+  ok(!ring.hasAttribute('data-ahig-ring-wide'), '34%（三位）不缩小')
+  const rr = R(row), tr = R(ring), mr = R(mic), pr = R(primary)
+  ok(tr.r <= rr.r && tr.t >= rr.t, '环在卡片内右上角', Math.round(tr.r) + '≤' + Math.round(rr.r) + ' t=' + Math.round(tr.t) + ' rowt=' + Math.round(rr.t))
+  ok(mr.t >= tr.b - 1 && pr.t >= mr.b - 1, '竖排顺序：环 → 麦克风 → 发送', 'ring.bottom=' + Math.round(tr.b) + ' mic.top=' + Math.round(mr.t) + ' send.top=' + Math.round(pr.t))
+  const cx = (b) => b.l + b.w / 2
+  ok(Math.abs(cx(tr) - cx(mr)) <= 1.5 && Math.abs(cx(mr) - cx(pr)) <= 1.5, '三件水平居中对齐', [cx(tr), cx(mr), cx(pr)].map((v) => v.toFixed(1)).join(' / '))
+  ok(pr.b <= rr.b + .5, '发送按钮不超出卡片下沿', Math.round(pr.b) + ' vs ' + Math.round(rr.b))
+  const svg = ring.querySelector('svg')
+  ok(Math.round(svg.getBoundingClientRect().width) === 24, '环放大到 24px', String(svg.getBoundingClientRect().width))
+  const cs = getComputedStyle(ringText)
+  ok(cs.fontSize === '9px', '环心百分比字号 9px', cs.fontSize)
+  ok(cs.position === 'absolute', '百分比绝对定位叠在环心上')
+  const tb = R(ringText)
+  ok(Math.abs(cx(tb) - cx(tr)) <= 1.5 && Math.abs((tb.t + tb.b) / 2 - (tr.t + tr.b) / 2) <= 2, '百分比与环同心', [cx(tb).toFixed(1), cx(tr).toFixed(1), ((tb.t + tb.b) / 2).toFixed(1), ((tr.t + tr.b) / 2).toFixed(1)].join(' / '))
+
+  // ---- 2. 第二行左对齐：模型与识图在环左侧，且在 tools 下方 ----
+  const vision = card.querySelector('.vision')
+  const model = card.querySelector('.model')
+  const vr = R(vision), mo = R(model)
+  ok(vr.t > rr.t + 20 && vr.l <= rr.l + 16, '识图/模型落在第二行左侧', 'vision.top=' + Math.round(vr.t) + ' left=' + Math.round(vr.l))
+  ok(mo.l > vr.r, '模型在识图右边')
+  ok(mo.r < tr.l, '第二行内容不与右列重叠')
+
+  // ---- 3. 100% 四位数字缩小一档 ----
+  ringText.textContent = '100%'
+  api.set({ chips: true })
+  ok(ring.getAttribute('data-ahig-ring-wide') === '1' && getComputedStyle(ringText).fontSize === '8px', '100% 四位数字字号降到 8px', getComputedStyle(ringText).fontSize)
+  ok(ringText.getBoundingClientRect().right <= tr.r + 1, '100% 不溢出环外')
+  ringText.textContent = '34%'
+  api.set({ chips: true })
+
+  // ---- 4. 宽卡片：单行 → 什么都不动 ----
+  const wideRow = document.getElementById('wideRow')
+  ok(!wideRow.hasAttribute('data-ahig-twoline'), '宽卡片单行不打 data-ahig-twoline')
+  ok(getComputedStyle(document.getElementById('ring2')).position === 'static', '单行时环仍在原文档流里')
+  const wmodel = R(wideRow.querySelector('.model')), wring = R(document.getElementById('ring2'))
+  ok(Math.abs(wmodel.t - wring.t) < 12 && wring.l > wmodel.l, '单行时环与模型同一行、在其右侧', Math.round(wmodel.t) + ' vs ' + Math.round(wring.t))
+
+  // ---- 5. 由宽变窄 → 自动进入两行模式（轮询那一拍） ----
+  const narrowCard = document.getElementById('wideCard')
+  narrowCard.style.width = '240px'
+  api.set({ chips: true })
+  ok(wideRow.hasAttribute('data-ahig-twoline'), '宽度变窄后重新算出两行并打属性')
+  // 再变宽 → 撤掉
+  narrowCard.style.width = '1020px'
+  api.set({ chips: true })
+  ok(!wideRow.hasAttribute('data-ahig-twoline'), '宽度恢复后撤掉属性')
+
+  // ---- 6. 关掉「控件行统一」→ 两行模式一起收工 ----
+  api.set({ chips: false })
+  ok(!row.hasAttribute('data-ahig-twoline') && !ring.hasAttribute('data-ahig-ring'), '关开关后属性全部清除')
+  ok(getComputedStyle(ring).position === 'static', '关开关后环回到宿主原位')
+  api.set({ chips: true })
+  ok(row.hasAttribute('data-ahig-twoline'), '重新打开后恢复两行竖排')
+
+  const el = document.getElementById('out')
+  el.textContent = lines.join('\n') + '\n\n' + (lines.some((l) => l.startsWith('FAIL')) ? '有失败项' : '全部通过')
+  document.title = lines.some((l) => l.startsWith('FAIL')) ? 'FAIL' : 'ALL PASS'
+</script>
+</body>
+</html>
