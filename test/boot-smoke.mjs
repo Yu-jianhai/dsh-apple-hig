@@ -224,6 +224,12 @@ ok(styleEls.length === 1, '注入了一个样式表', String(styleEls.length))
   )
   ok(css.includes('html[data-ahig-transition="1"]'), '样式表含切换动画段（v0.6.0）')
   ok(css.includes('@keyframes ahig-enter'), '切换会话的进场关键帧存在')
+  ok(css.includes('header:has([data-conversation-tabs])'), '顶栏紧凑打在真正的 <header> 上（不是 display:contents 的槽锚点）')
+  ok(
+    css.includes('[data-conversation-content][data-ahig-enter="1"] [data-conversation-scroll]') &&
+      !css.includes('] > [data-conversation-scroll]'),
+    '切换会话进场动画用后代选择器（新宿主 scrollBody 包在 hero.frame 槽锚点里）',
+  )
   ok(css.includes(':not([data-dragging])'), '拖动分隔线时禁用侧栏过渡（否则列宽会拖着鼠标走）')
 }
 ok(attrs.get('data-ahig') === '1', '<html data-ahig="1">')

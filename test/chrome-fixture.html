@@ -6,7 +6,7 @@
 <!--
   复刻宿主标题行的真实结构（源码实证，`_recon/ex4/.../dsh-client-ui-conversation/lib/client.js`）：
 
-    <div class="hdr">                                   header（grid，min-height:76px）
+    <header class="hdr">                                header（grid，min-height:76px；宿主真实标签是 <header>，不是 div）
       <div class="tabs">                                .tabs{display:flex;gap:16px 20px;width:100%;padding-left:8px}
         <div class="viewTabs" role="tablist" data-conversation-tabs>
           <button class="tab" role="tab" aria-selected>…</button>   ← 直接子节点，没有包装层
@@ -92,7 +92,7 @@
 </head>
 <body>
 <div class="frame" id="frame">
-  <div class="hdr">
+  <header class="hdr">
     <div class="tabs" id="tabsRow">
       <div class="viewTabs" role="tablist" data-conversation-tabs id="list">
         <button type="button" role="tab" class="tab tabActive" aria-selected="true"><span class="an3WzG_tabLabel">对话</span></button>
@@ -103,7 +103,7 @@
       </div>
       <button type="button" class="viewsMore" id="more" aria-label="更多视图">…</button>
     </div>
-  </div>
+  </header>
 </div>
 <pre id="out"></pre>
 
@@ -244,6 +244,7 @@
     const hdr = document.querySelector('.hdr')
     const hdrStyle = getComputedStyle(hdr)
     const borderPx = parseFloat(hdrStyle.borderBottomWidth) || 0
+    ok(parseFloat(hdrStyle.minHeight) === 62, '顶栏压缩到 62px（选择器打在真正的 <header> 上）', hdrStyle.minHeight)
     const gap = hdr.getBoundingClientRect().bottom - borderPx - list.getBoundingClientRect().bottom
     ok(gap >= 6, '轨道下沿与顶栏分隔线留出余量（≥6px）', Math.round(gap * 10) / 10 + 'px')
   }
