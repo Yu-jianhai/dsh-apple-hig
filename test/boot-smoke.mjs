@@ -225,8 +225,9 @@ ok(styleEls.length === 1, '注入了一个样式表', String(styleEls.length))
   ok(
     css.includes('html[data-ahig-dwmc="1"] [data-composer-card] button.dwmc-pill') &&
       css.includes('.dwmc-dot{display:none!important}') &&
-      css.includes('var(--dsw-alias-state-success-primary) 12%'),
-    '电脑控制胶囊紧凑段存在：去掉独立圆点、状态色走按钮底色（v0.10.13）',
+      css.includes("content:'控制电脑'") &&
+      css.includes('var(--dsw-alias-state-success-primary) 55%'),
+    '电脑控制胶囊：去圆点、可见文字「控制电脑」、状态色走彩色描边+文字（v0.10.16）',
   )
   ok(
     css.includes('html[data-ahig-sidebar="1"] [data-slot="sidebar"]'),
