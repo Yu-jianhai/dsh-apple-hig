@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>电脑控制胶囊紧凑 · 夹具</title>
+<!--
+  验的是 v0.10.13 的 dwmcChip 档：dsh-windows-mcp@0.2.24 的 button.dwmc-pill。
+  下面先原样抄入它 lib/client.js 里的真实 CSS（含 28px 高、padding 0 8、gap 6、13px、
+  .dwmc-dot 6px + 3px 光晕光晕、@media max-width:860px 隐藏 label），再加载本插件真实
+  bundle，靠 computed style 断言覆盖确实生效、关掉开关后回到原样。
+  DOM 结构按它 Pill 组件的返回值复刻：
+    <button class="dwmc-pill" role="switch" aria-checked data-state>
+      <span class="dwmc-dot"></span><svg class="dwmc-icon">…</svg><span class="dwmc-label">AI 控制电脑</span>
+    </button>
+    包在 [data-composer-card] > [data-slot="conversation.input.left"] 里。
+-->
+<style>
+  :root { color-scheme: dark; }
+  :root {
+    --dsw-alias-label-primary: #f9fafb;
+    --dsw-alias-label-secondary: #cfd3d6;
+    --dsw-alias-state-success-primary: #22c55e;
+    --dsw-alias-state-warn-primary: #f59e0b;
+    --dsw-alias-state-idle-primary: #9aa1a8;
+    --dsw-alias-interactive-bg-hover: #ffffff14;
+    --dsw-radius-sm: 9px;
+  }
+  body { margin: 0; padding: 16px; background: #151517; color: #f9fafb; font: 13px/20px "Segoe UI", "Microsoft YaHei", sans-serif; }
+  [data-composer-card] { display: flex; gap: 8px; padding: 8px; }
+  [data-slot="conversation.input.left"] { display: contents; }
+
+  /* ---- 以下逐字抄自 dsh-windows-mcp@0.2.24 lib/client.js 的 CSS（被测基线） ---- */
+  .dwmc-pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;
+    border:none;border-radius:var(--dsw-radius-sm);background-color:transparent;
+    color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;font-weight:500;line-height:20px;
+    cursor:pointer;white-space:nowrap;user-select:none;
+    transition:background-color .1s ease,opacity .14s ease}
+  @media (hover:hover){.dwmc-pill:hover:not([disabled]){background-color:var(--dsw-alias-interactive-bg-hover)}}
+  .dwmc-pill:active{transform:translateY(.5px)}
+  .dwmc-pill:focus-visible{outline:2px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,transparent);
+    outline-offset:1px}
+  .dwmc-pill[data-busy='1']{opacity:.65;cursor:progress}
+  .dwmc-pill[disabled]{cursor:not-allowed;opacity:.5}
+  .dwmc-dot{width:6px;height:6px;border-radius:999px;flex:none;background:var(--dsw-alias-state-idle-primary);
+    transition:background-color .18s ease,box-shadow .18s ease}
+  .dwmc-pill[data-state='on'] .dwmc-dot{background:var(--dsw-alias-state-success-primary);
+    box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-success-primary) 22%,transparent)}
+  .dwmc-pill[data-state='warn'] .dwmc-dot{background:var(--dsw-alias-state-warn-primary);
+    box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-warn-primary) 20%,transparent)}
+  .dwmc-icon{width:14px;height:14px;flex:none;display:block}
+  @media (max-width:860px){.dwmc-label{display:none}.dwmc-pill{padding:0 5px}}
+  @media (prefers-reduced-motion:reduce){.dwmc-pill,.dwmc-dot{transition:none}}
+  /* 夹具便利：无头环境下虚拟时间不推进 CSS 过渡，禁用过渡以直接读终态（不影响度量/配色断言） */
+  .dwmc-pill,.dwmc-dot{transition:none!important}
+</style>
+</head>
+<body>
+<div data-composer-card>
+  <div data-slot="conversation.input.left">
+    <button type="button" class="dwmc-pill" id="on" data-state="on" data-busy="0" role="switch" aria-checked="true" aria-label="AI 控制电脑" title="AI 正在控制这台电脑">
+      <span class="dwmc-dot"></span>
+      <svg class="dwmc-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.4" y="2.4" width="13.2" height="9" rx="1.6"></rect><path d="M5.6 14.2h4.8"></path><path d="M8 11.4v2.8"></path></svg>
+      <span class="dwmc-label">AI 控制电脑</span>
+    </button>
+    <button type="button" class="dwmc-pill" id="off" data-state="off" data-busy="0" role="switch" aria-checked="false" aria-label="AI 控制电脑" title="AI 未获得控制权">
+      <span class="dwmc-dot"></span>
+      <svg class="dwmc-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.4" y="2.4" width="13.2" height="9" rx="1.6"></rect><path d="M5.6 14.2h4.8"></path><path d="M8 11.4v2.8"></path></svg>
+      <span class="dwmc-label">AI 控制电脑</span>
+    </button>
+    <button type="button" class="dwmc-pill" id="warn" data-state="warn" data-busy="0" role="switch" aria-checked="false" aria-label="AI 控制电脑" title="尚无桌面工具注册">
+      <span class="dwmc-dot"></span>
+      <svg class="dwmc-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.4" y="2.4" width="13.2" height="9" rx="1.6"></rect><path d="M5.6 14.2h4.8"></path><path d="M8 11.4v2.8"></path></svg>
+      <span class="dwmc-label">AI 控制电脑</span>
+    </button>
+  </div>
+</div>
+<pre id="out"></pre>
+
+<script>
+  const out = document.getElementById('out');
+  const lines = [];
+  let failed = 0;
+  function ok(cond, name, detail) {
+    const line = (cond ? 'PASS ' : 'FAIL ') + name + (detail === undefined ? '' : ' — ' + detail);
+    lines.push('  ' + line);
+    if (!cond) failed += 1;
+  }
+  function report() {
+    out.textContent = lines.join('\n') + '\n\n' + (failed ? '有 ' + failed + ' 项失败' : '全部通过');
+    document.title = failed ? 'FAIL' : 'ALL PASS';
+  }
+  function rgbOf(el, pseudo) { return getComputedStyle(el, pseudo || null); }
+  // 用 1×1 canvas 把任意 CSS 颜色序列化回 8 位 rgba（兼容 color(srgb …) 等写法）
+  const _cv = document.createElement('canvas');
+  _cv.width = 1; _cv.height = 1;
+  const _cx = _cv.getContext('2d');
+  function parseRgba(s) {
+    if (!s) return null;
+    _cx.clearRect(0, 0, 1, 1);
+    _cx.fillStyle = '#000000';
+    _cx.fillStyle = s;
+    _cx.fillRect(0, 0, 1, 1);
+    const d = _cx.getImageData(0, 0, 1, 1).data;
+    return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
+  }
+  window.__ModuleLoader__ = { load: (def) => { window.__def = def } };
+</script>
+<script src="../lib/client.js"></script>
+<script>
+  const ReactStub = { createElement: () => null, Component: class { constructor(p) { this.props = p } setState() {} } }
+  const slots = { register: () => () => {}, inject: (_name, factory) => { for (const _ of factory()) {} } }
+  const theme = {
+    getTheme: () => ({ active: 'dark', preference: 'dark', fontSizes: {}, fontFamilies: {}, themes: [], revision: 1 }),
+    overrideTokens: () => () => {},
+  }
+  const mod = window.__def.factory((id) => (id === 'react' ? ReactStub : {}))
+  mod.apply({ slots, theme, effect: (fn) => fn() })
+  const api = window.dshAppleHig
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  ;(async () => {
+  const on = document.getElementById('on')
+  const off = document.getElementById('off')
+  const warn = document.getElementById('warn')
+  const px = (v) => Math.round(parseFloat(v) || 0)
+
+  ok(document.documentElement.getAttribute('data-ahig-dwmc') === '1', '电脑控制胶囊紧凑开关默认开')
+  ok(px(getComputedStyle(on).height) === 26 && px(getComputedStyle(off).height) === 26 && px(getComputedStyle(warn).height) === 26,
+    '三态按钮高 26px（原 28px）', px(getComputedStyle(on).height) + '/' + px(getComputedStyle(off).height) + '/' + px(getComputedStyle(warn).height))
+  ok(getComputedStyle(on.querySelector('.dwmc-dot')).display === 'none', '独立状态圆点已隐藏')
+  ok(on.textContent.trim() === 'AI 控制电脑' && off.textContent.trim() === 'AI 控制电脑', '文字「AI 控制电脑」完整保留', on.textContent.trim())
+  ok(on.getAttribute('role') === 'switch' && on.getAttribute('aria-checked') === 'true' && on.getAttribute('aria-label') === 'AI 控制电脑',
+    'role=switch / aria-checked / aria-label 原样保留')
+  await sleep(400) // 等 background-color .1s 过渡走完（虚拟时间下同样生效）
+  const bgOn = parseRgba(getComputedStyle(on).backgroundColor)
+  const bgOff = parseRgba(getComputedStyle(off).backgroundColor)
+  const bgWarn = parseRgba(getComputedStyle(warn).backgroundColor)
+  ok(bgOn && bgOn.a > 0.05 && bgOn.g > bgOn.r && bgOn.g > bgOn.b, '开启态：按钮是淡绿底（状态色由按钮本身承载）', getComputedStyle(on).backgroundColor)
+  ok(bgWarn && bgWarn.a > 0.05 && bgWarn.r > bgWarn.b, '异常态：按钮是淡琥珀底', getComputedStyle(warn).backgroundColor)
+  ok(bgOff && bgOff.a === 0, '关闭态：透明底', getComputedStyle(off).backgroundColor)
+  ok(getComputedStyle(on).color === 'rgb(249, 250, 251)' && getComputedStyle(warn).color === 'rgb(249, 250, 251)', '有底色两态的文字保持 label-primary 高对比', getComputedStyle(on).color)
+  ok(getComputedStyle(off).color === 'rgb(207, 211, 214)', '关闭态文字 label-secondary 灰', getComputedStyle(off).color)
+  ok(getComputedStyle(on.querySelector('.dwmc-icon')).color === 'rgb(34, 197, 94)', '开启态图标为成功绿', getComputedStyle(on.querySelector('.dwmc-icon')).color)
+  ok(getComputedStyle(warn.querySelector('.dwmc-icon')).color === 'rgb(245, 158, 11)', '异常态图标为警示琥珀', getComputedStyle(warn.querySelector('.dwmc-icon')).color)
+  const newW = Math.round(off.getBoundingClientRect().width)
+
+  // 关开关 → 回到 dsh-windows-mcp 原样（28px 高、圆点回来、无底色）
+  api.set({ dwmcChip: false })
+  await sleep(400)
+  ok(document.documentElement.getAttribute('data-ahig-dwmc') === '0', '关开关后 html 属性为 0')
+  ok(px(getComputedStyle(on).height) === 28, '关开关后高度回到宿主原样 28px', String(px(getComputedStyle(on).height)))
+  const baseW = Math.round(off.getBoundingClientRect().width)
+  ok(baseW > newW, '完整文字 + 新度量：按钮变窄', newW + 'px → 原基线 ' + baseW + 'px（紧凑后 ' + Math.round(newW / baseW * 100) + '%）')
+  ok(getComputedStyle(on.querySelector('.dwmc-dot')).display !== 'none', '关开关后独立圆点回来')
+  const bgOnOff = parseRgba(getComputedStyle(on).backgroundColor)
+  ok(bgOnOff && bgOnOff.a === 0, '关开关后开启态不再带底色', getComputedStyle(on).backgroundColor)
+  api.set({ dwmcChip: true })
+  await sleep(400)
+  const bgBack = parseRgba(getComputedStyle(on).backgroundColor)
+  ok(px(getComputedStyle(on).height) === 26 && bgBack && bgBack.a > 0.05, '再打开后恢复 26px + 淡绿底')
+
+  report()
+  })()
+
+</script>
+</body>
+</html>
