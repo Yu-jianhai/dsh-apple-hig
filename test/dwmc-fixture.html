@@ -24,6 +24,8 @@
     --dsw-alias-state-idle-primary: #9aa1a8;
     --dsw-alias-interactive-bg-hover: #ffffff14;
     --dsw-radius-sm: 9px;
+    --dsw-alias-border-l1: #ffffff0f;
+    --dsw-alias-border-l2: #ffffff1f;
   }
   body { margin: 0; padding: 16px; background: #151517; color: #f9fafb; font: 13px/20px "Segoe UI", "Microsoft YaHei", sans-serif; }
   [data-composer-card] { display: flex; gap: 8px; padding: 8px; }
@@ -142,6 +144,16 @@
   ok(getComputedStyle(off).color === 'rgb(207, 211, 214)', '关闭态文字 label-secondary 灰', getComputedStyle(off).color)
   ok(getComputedStyle(on.querySelector('.dwmc-icon')).color === 'rgb(34, 197, 94)', '开启态图标为成功绿', getComputedStyle(on.querySelector('.dwmc-icon')).color)
   ok(getComputedStyle(warn.querySelector('.dwmc-icon')).color === 'rgb(245, 158, 11)', '异常态图标为警示琥珀', getComputedStyle(warn.querySelector('.dwmc-icon')).color)
+  // 三态描边：0.5px，开=绿、异常=琥珀、关=border-l1
+  const bOn = parseRgba(getComputedStyle(on).borderTopColor)
+  const bWarn = parseRgba(getComputedStyle(warn).borderTopColor)
+  const bOff = parseRgba(getComputedStyle(off).borderTopColor)
+  const bw = (el) => parseFloat(getComputedStyle(el).borderTopWidth)
+  // 规则写的是 .5px；DPR=1 的无头窗口里 Chromium 会把亚像素边框取整成 1px，断言只要求是细描边（>0 且 ≤1px）
+  ok(bw(on) > 0 && bw(on) <= 1 && bw(warn) > 0 && bw(warn) <= 1 && bw(off) > 0 && bw(off) <= 1, '三态按钮都有 .5px 细描边（DPR1 下计算值为 1px）', getComputedStyle(on).borderTopWidth + '/' + getComputedStyle(off).borderTopWidth)
+  ok(bOn && bOn.a > 0.2 && bOn.g > bOn.r && bOn.g > bOn.b, '开启态描边为绿色', getComputedStyle(on).borderTopColor)
+  ok(bWarn && bWarn.a > 0.2 && bWarn.r > bWarn.b, '异常态描边为琥珀色', getComputedStyle(warn).borderTopColor)
+  ok(bOff && bOff.a > 0.03 && bOff.a < 0.2, '关闭态描边为低对比 hairline（border-l1）', getComputedStyle(off).borderTopColor)
   const newW = Math.round(off.getBoundingClientRect().width)
 
   // 关开关 → 回到 dsh-windows-mcp 原样（28px 高、圆点回来、无底色）
