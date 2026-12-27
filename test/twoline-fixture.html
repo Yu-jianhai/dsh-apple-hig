@@ -226,6 +226,9 @@ ok(R(ring2).t >= wCard.t && wPr.b <= wCard.b, '紧凑档：环与发送都完整
 ok(Math.abs(wCard.h - 120) <= 2, '紧凑档：卡片高约 120px（含夹具 .5px 边框；用 min-height 不锁死，可被内容撑高）', String(wCard.h))
 ok(Math.abs((R(ring2).t - wCard.t) - 12.5) <= 1.5 && Math.abs((wCard.b - wPr.b) - 12.5) <= 1.5, '紧凑档：环距上缘、发送距下缘约 12px（不再贴 22px 圆角）', (R(ring2).t - wCard.t).toFixed(1) + ' / ' + (wCard.b - wPr.b).toFixed(1))
 ok(Math.abs((wCard.r - wRing.r) - 16.5) <= 1 && Math.abs((wCard.r - wPr.r) - 12.5) <= 1, '紧凑档：发送右缘约 12px，较小的环/麦克风同中线自然留约 16px', (wCard.r - wRing.r).toFixed(1) + ' / ' + (wCard.r - wPr.r).toFixed(1))
+const wRowB = R(wideCard.querySelector('.row'))
+ok(Math.abs(wCard.b - wRowB.b) <= 1.5, '紧凑档：控件行仍钉在卡底（v0.10.24：补高不能把底下控件抬高留空）', 'row.bottom-card.bottom=' + (wCard.b - wRowB.b).toFixed(1))
+ok(Math.abs(wCard.b - wRowB.b) < 1 || (wRowB.t - wCard.t) > 60, '紧凑档：多出的高度落在输入区与控件行之间，不是把控件行顶在上边', 'row.top=' + (wRowB.t - wCard.t).toFixed(1))
 
   // ---- 5. 宽卡片变窄 → 由宿主自己换行，边栏仍竖排 ----
   wideCard.style.width = '420px'
