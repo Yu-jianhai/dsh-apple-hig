@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>输入框收展动画 · 夹具</title>
+<!--
+  v0.10.26：输入框内容使编辑区自然长高/缩短时，编辑区高度用 200/160ms 缓动跟手，
+  输入行（芯片、识图、模型、环/麦克风/发送）与卡片底边屏上不动；右侧控件始终钉底。
+  这里按宿主 0.3.0-rc.5 真实输入卡结构复刻：.scroll(max-height:336px) > .grow > .input[contenteditable]。
+-->
+<style>
+  :root { color-scheme: dark; }
+  :root {
+    --dsw-alias-label-primary: #f9fafb;
+    --dsw-alias-label-secondary: #cfd3d6;
+    --dsw-alias-label-tertiary: #adb2b8;
+    --dsw-alias-bg-base: #151517;
+    --dsw-alias-bg-layer-1: #232324;
+    --dsw-alias-border-l1: #ffffff0f;
+    --dsw-alias-border-l2: #ffffff1f;
+    --dsw-alias-interactive-bg-hover: #ffffff14;
+    --dsw-alias-state-business-primary: #4d93f8;
+    --dsw-radius-sm: 9px;
+    --dsw-radius-md: 13px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #121212; color: #f9fafb; font: 14px/20px "Segoe UI", "Microsoft YaHei", sans-serif; }
+  /* 真实宿主里输入卡钉在窗口底部：长高只把顶边往上推，底边屏上不动（插件会把卡自身 position 强制 relative，所以用外层舞台钉底） */
+  .stage { position: absolute; left: 40px; bottom: 24px; width: 912px; }
+  .card { width: 912px; padding: 10px 0 0; border: .5px solid var(--dsw-alias-border-l1); border-radius: 22px; background: #232324; display: flex; flex-direction: column; gap: 14px; position: relative; }
+  .scroll { width: auto; max-height: 336px; overflow-y: auto; overscroll-behavior: contain; }
+  .grow { position: relative; }
+  .input { padding: 4px 8px 0 14px; min-height: 36px; outline: none; font: inherit; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 4px 8px 8px; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+  .trailing { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; margin-left: auto; }
+  .standardControls { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .activity { display: flex; align-items: center; }
+  .primary { width: 32px; height: 32px; border-radius: 50%; border: none; background: #4d93f8; color: #fff; flex: none; display: grid; place-items: center; }
+  .activity button { width: 28px; height: 28px; border: none; background: transparent; color: inherit; display: inline-flex; align-items: center; justify-content: center; }
+  .chip { height: 26px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: .5px solid transparent; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; }
+  .dslt-btn { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-label-primary); }
+  .dwmc-pill { color: #6ee7a8; border-color: #6ee7a8; }
+  .dsh-mem-pill-hit { color: var(--dsw-alias-state-business-primary); border-color: var(--dsw-alias-state-business-primary); }
+  .model { width: 220px; justify-content: flex-start; border-color: var(--dsw-alias-border-l2); }
+  .ring { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0; border: none; border-radius: 9px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; line-height: 16px; }
+  .ring svg { display: block; }
+  .wrap { position: relative; display: inline-flex; flex: 0 0 auto; }
+  #out { margin: 16px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="stage"><div class="card" data-composer-card id="card">
+  <div class="GRgSLq_scroll scroll" id="scroll"><div class="GRgSLq_grow grow" id="grow"><div class="GRgSLq_input input" id="input" data-composer-input contenteditable="true" role="textbox"></div></div></div>
+  <div class="GRgSLq_row row" id="row">
+    <div class="GRgSLq_tools tools">
+      <button class="chip add" title="命令" style="width:26px;padding:0">+</button>
+      <div data-slot="conversation.input.permission" style="display:contents"><button class="chip perm">完全权限</button></div>
+      <div data-slot="conversation.input.left" style="display:contents">
+        <button class="chip dslt-btn">古籍</button>
+        <button class="chip dwmc-pill" data-state="on">控制电脑</button>
+        <span class="chip dsh-mem-pill-hit">记忆·智能</span>
+        <div class="aag-btn-wrap" style="display:inline-flex"><button class="chip">专家</button></div>
+      </div>
+    </div>
+    <div class="GRgSLq_trailing trailing">
+      <div class="GRgSLq_standardControls standardControls">
+        <div data-slot="conversation.input.right" style="display:contents">
+          <button class="chip ahig-design-chip" style="width:26px;padding:0" aria-label="设计模式">●</button>
+          <button class="chip vr-vision-toggle">识图</button>
+        </div>
+        <div data-slot="conversation.input.model" style="display:contents">
+          <div class="wrap"><button class="model chip">DeepSeek-V4.1-Flash Auto → Low</button></div>
+          <div class="wrap">
+            <button class="ring" id="ring" aria-haspopup="dialog" aria-label="上下文已用 34%">
+              <svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="none" stroke="#ffffff1f" stroke-width="2.5"/><path d="M9 2a7 7 0 0 1 6.7 5" fill="none" stroke="#f9fafb" stroke-width="2.5" stroke-linecap="round"/></svg>
+              <span>34%</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="GRgSLq_activity activity" id="activity">
+        <div data-slot="conversation.input.activity" style="display:contents"><button class="mic" aria-label="语音输入"><svg width="18" height="18" viewBox="0 0 18 18" data-icon="mic"><rect x="6" y="2" width="6" height="9" rx="3" fill="currentColor"/><path d="M4 9a5 5 0 0 0 10 0" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></div>
+      </div>
+      <button class="GRgSLq_primary primary" id="primary" aria-label="发送"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 2v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+</div></div>
+<pre id="out">running…</pre>
+
+<script>window.__ModuleLoader__ = { load: (def) => { window.__def = def } };</script>
+<script src="../lib/client.js"></script>
+<script>
+(async () => {
+  const lines = []
+  const ok = (cond, name, extra) => lines.push((cond ? 'PASS ' : 'FAIL ') + name + (extra !== undefined && extra !== '' ? ' — ' + extra : ''))
+  try {
+    // 可控的 prefers-reduced-motion
+    let mmMatches = false
+    const mmListeners = []
+    window.matchMedia = () => ({
+      get matches() { return mmMatches },
+      addEventListener: (_t, fn) => { mmListeners.push(fn) },
+      removeEventListener: (_t, fn) => { const i = mmListeners.indexOf(fn); if (i >= 0) mmListeners.splice(i, 1) },
+    })
+    const ReactStub = { createElement: () => null, Component: class { constructor(p) { this.props = p } setState() {} } }
+    const slots = { register: () => () => {}, inject: (_n, factory) => { for (const _ of factory()) {} } }
+    const theme = {
+      getTheme: () => ({ active: 'dark', preference: 'dark', fontSizes: {}, fontFamilies: {}, themes: [], revision: 1 }),
+      setTheme: () => {}, setFontSize: () => {}, register: () => () => {},
+      overrideTokens: (source, tokens) => {
+        for (const [name, pair] of Object.entries(tokens)) document.documentElement.style.setProperty(name, pair.dark)
+        return () => {}
+      },
+    }
+    const mod = window.__def.factory((id) => (id === 'react' ? ReactStub : {}))
+    mod.apply({ slots, theme, effect: (fn) => fn() })
+    const api = window.dshAppleHig
+    const card = document.getElementById('card')
+    const scroll = document.getElementById('scroll')
+    const grow = document.getElementById('grow')
+    const input = document.getElementById('input')
+    const row = document.getElementById('row')
+    const ring = document.getElementById('ring')
+    const activity = document.getElementById('activity')
+    const primary = document.getElementById('primary')
+    const R = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+    const waitFor = async (cond, ms) => {
+      const t0 = performance.now()
+      while (performance.now() - t0 < ms) { if (cond()) return true; await sleep(4) }
+      return cond()
+    }
+    const snap = () => ({ card: R(card), grow: R(grow), row: R(row), scroll: R(scroll), ring: R(ring), mic: R(activity), primary: R(primary) })
+    const animAttr = () => grow.getAttribute('data-ahig-input-anim')
+    const linesText = (n) => Array.from({ length: n }, (_, i) => '第' + (i + 1) + '行测试文字').join('\n')
+    const near = (a, b, eps = 1) => Math.abs(a - b) <= eps
+    // 右侧三件与底边是否钉住
+    const pinned = (now, base) => near(now.card.b, base.card.b, 1.2) && near(now.row.b, base.row.b, 1.2)
+      && near(now.primary.b, base.primary.b, 0.5) && near(now.mic.b, base.mic.b, 0.5) && near(now.ring.b, base.ring.b, 0.5)
+    const geomSame = (now, base) => near(now.primary.w, base.primary.w, 0.2) && near(now.mic.w, base.mic.w, 0.2) && near(now.ring.w, base.ring.w, 0.2)
+
+    await sleep(30)
+    api.set({ chips: true, inputMotion: true, reducedMotion: false })
+    await sleep(30)
+    const A = snap()
+    ok(document.documentElement.getAttribute('data-ahig-inputmotion') === '1', '开关默认开：html 有 data-ahig-inputmotion')
+    ok(!!api.inputMotion().timer && api.inputMotion().items.length === 1, '动画器已启动并接管 1 张输入卡', JSON.stringify(api.inputMotion().items[0]))
+    ok(near(A.grow.h, 36, 2) && A.card.b > A.row.b, '初始空输入：grow=' + A.grow.h.toFixed(1) + ' 卡高=' + A.card.h.toFixed(1))
+    ok(grow.style.height === '' && animAttr() === null, '初始状态不写内联高度、不打动画标记')
+
+    // ---- 1. 长高：5 行 ----
+    input.textContent = linesText(5)
+    const grewStart = await waitFor(() => animAttr() === 'grow', 400)
+    ok(grewStart, '内容涨到 5 行：进入 grow 动画（grow attr）', animAttr())
+    ok((grow.style.height || '').endsWith('px'), '开播即写内联高度作为起点', grow.style.height)
+    await sleep(58)
+    const M1 = snap()
+    const h1 = parseFloat(grow.style.height)
+    const target5 = input.getBoundingClientRect().height
+    ok(h1 > 36.5 && h1 < target5 - 1, '200ms 中段：高度在 36 与目标之间（不是瞬间跳变）', 'h=' + h1.toFixed(1) + ' target=' + target5.toFixed(1))
+    ok(M1.card.h > A.card.h + 0.5 && M1.card.h < A.card.h + (target5 - A.grow.h) - 1, '卡片高度随动画同步增长，未提前到位', 'card=' + M1.card.h.toFixed(1))
+    ok(pinned(M1, A), '长高动画中：卡底与右侧控件屏上位置不动', 'Δcard.b=' + (M1.card.b - A.card.b).toFixed(2) + ' Δrow.b=' + (M1.row.b - A.row.b).toFixed(2))
+    ok(geomSame(M1, A), '长高动画中：右侧控件尺寸不变')
+    ok(getComputedStyle(grow).overflowY === 'hidden' && getComputedStyle(scroll).overflowY === 'hidden', '动画期间 grow 与滚动层暂时 overflow:hidden')
+    ok(near(parseFloat(getComputedStyle(grow).height), h1, 0.2), '动画期间 grow.style.height 是唯一高度来源', getComputedStyle(grow).height)
+    const done1 = await waitFor(() => animAttr() === null, 500)
+    const B = snap()
+    ok(done1 && grow.style.height === '', '200ms 后收尾：标记与内联高度都清掉')
+    ok(near(B.grow.h, target5, 1.2), '收尾 grow 高度=输入自然高度', B.grow.h.toFixed(1) + ' vs ' + target5.toFixed(1))
+    // 宿主卡片有 min-height:120：初始空卡被垫高 20px，长高前 20px 先填这段余量，之后整卡才跟着长。
+    const growDelta = B.grow.h - A.grow.h
+    const cardDelta = B.card.h - A.card.h
+    ok(cardDelta > growDelta - 25 && cardDelta < growDelta + 1 && B.card.h > A.card.h + 30, '收尾卡片随编辑区增高（先填满 min-height 120 的余量，余量填完同步长）', 'grow +' + growDelta.toFixed(1) + ' / card +' + cardDelta.toFixed(1))
+    ok(pinned(B, A), '收尾后右侧控件与底边仍在原位')
+    ok(getComputedStyle(grow).overflowY !== 'hidden', '收尾恢复 grow 的 overflow')
+
+    // ---- 2. 缩短：回 1 行 ----
+    input.textContent = linesText(1)
+    const shrinkStart = await waitFor(() => animAttr() === 'shrink', 400)
+    ok(shrinkStart, '内容缩回 1 行：进入 shrink 动画', animAttr())
+    await sleep(44)
+    const M2 = snap()
+    const h2 = parseFloat(grow.style.height)
+    ok(h2 < B.grow.h - 1 && h2 > 36 + 1, '160ms 中段：正在向 36 回落但未瞬间归位', 'h=' + h2.toFixed(1))
+    ok(M2.card.h < B.card.h - 0.5 && M2.card.h >= A.card.h - 0.5, '卡片高度同步回落中（回落到 min-height 120 后由它托底）', 'card=' + M2.card.h.toFixed(1))
+    ok(pinned(M2, A), '缩短动画中：底边与右侧控件屏上不动')
+    const done2 = await waitFor(() => animAttr() === null, 500)
+    ok(done2 && near(snap().grow.h, 36, 2) && near(snap().card.h, A.card.h, 2), '缩短收尾回到 1 行高度', 'grow=' + snap().grow.h.toFixed(1) + ' card=' + snap().card.h.toFixed(1))
+
+    // ---- 3. 快速重定向：涨到 3 行 → 中段改 8 行 ----
+    input.textContent = linesText(3)
+    await waitFor(() => animAttr() === 'grow', 400)
+    await sleep(50)
+    const before = parseFloat(grow.style.height)
+    input.textContent = linesText(8)
+    const target8 = await (async () => { await sleep(18); return input.getBoundingClientRect().height })()
+    const midRe = parseFloat(grow.style.height)
+    ok(midRe >= before - 1.5, '重定向时从当前动画高度续接（不跳回起点）', before.toFixed(1) + ' → ' + midRe.toFixed(1))
+    ok(midRe < target8 - 1, '重定向后仍在去往新目标的途中', 'h=' + midRe.toFixed(1) + ' target=' + target8.toFixed(1))
+    ok(animAttr() === 'grow', '重定向后仍处于 grow 阶段', String(animAttr()))
+    const done3 = await waitFor(() => animAttr() === null, 600)
+    ok(done3 && near(snap().grow.h, target8, 1.5), '重定向收尾到 8 行自然高度', snap().grow.h.toFixed(1) + ' vs ' + target8.toFixed(1))
+    ok(pinned(snap(), A), '重定向收尾后右侧控件仍在原位')
+
+    // ---- 4. 336px 封顶：30 行 ----
+    input.textContent = linesText(30)
+    const capStarted = await waitFor(() => animAttr() === 'grow', 400)
+    let maxInline = 0
+    for (let i = 0; i < 24; i++) {
+      if (animAttr() === 'grow') {
+        const v = parseFloat(grow.style.height)
+        if (v > maxInline) maxInline = v
+      }
+      await sleep(8)
+    }
+    ok(capStarted, '30 行内容触发长高动画（到上限前仍缓动）')
+    await waitFor(() => animAttr() === null, 500)
+    const C = snap()
+    ok(near(scroll.clientHeight, 336, 1.5) && near(C.scroll.h, 336, 1.5), '可见编辑区封顶 336px（由滚动层 max-height 限定）', 'scroll=' + scroll.clientHeight + ' grow自然=' + R(grow).h.toFixed(0))
+    ok(scroll.scrollHeight > scroll.clientHeight + 100, '封顶后滚动层真的可滚（scrollHeight > clientHeight）', scroll.scrollHeight + ' > ' + scroll.clientHeight)
+    ok(animAttr() === null && grow.style.height === '', '封顶收尾不残留内联样式（grow 回到自然高度、由 scroll 裁切）')
+    ok(pinned(C, A), '封顶后右侧控件仍钉底不动', 'Δcard.b=' + (C.card.b - A.card.b).toFixed(2))
+    ok(maxInline > 300 && maxInline <= 337, '动画期间 grow 内联高度最多到 336', maxInline.toFixed(1))
+
+    // ---- 5. 关掉开关（动画中途）：立即落位 ----
+    input.textContent = linesText(1)
+    await waitFor(() => animAttr() === 'shrink', 400)
+    await waitFor(() => animAttr() === null, 500)
+    const S0 = snap()
+    input.textContent = linesText(5)
+    await waitFor(() => animAttr() === 'grow', 400)
+    await sleep(35)
+    const midOff = parseFloat(grow.style.height)
+    api.set({ inputMotion: false })
+    const targetOff = input.getBoundingClientRect().height
+    const O = snap()
+    ok(!api.inputMotion().timer && document.documentElement.getAttribute('data-ahig-inputmotion') === '0', '关开关：定时器停掉、html 标记撤为 0（但偏好保留为关）')
+    ok(animAttr() === null && grow.style.height === '', '动画中途关开关：标记与内联高度立即清掉')
+    ok(near(O.grow.h, targetOff, 1.5) && O.grow.h > midOff + 1, '关开关即落到自然高度（不停在半空）', midOff.toFixed(1) + ' → ' + O.grow.h.toFixed(1))
+    ok(pinned(O, S0), '关开关落位后右侧控件仍不动')
+    input.textContent = linesText(20)
+    await sleep(60)
+    ok(animAttr() === null && grow.style.height === '', '关闭期间不再接管（不再写内联高度）')
+    // 重新打开：先把内容缩回 1 行并手动落位（关着的时候宿主管高度）
+    input.textContent = linesText(1)
+    await sleep(30)
+    api.set({ inputMotion: true })
+    await sleep(30)
+    ok(api.inputMotion().timer && api.inputMotion().items.length === 1, '重开开关：重新接管且初始不播动画', JSON.stringify(api.inputMotion().items[0]))
+    const R0 = snap()
+    ok(animAttr() === null && near(R(grow).h, 36, 2), '重开后先落定在 1 行高度')
+    input.textContent = linesText(5)
+    await waitFor(() => animAttr() === 'grow', 400)
+    await sleep(36)
+    const Rm = snap()
+    ok(parseFloat(grow.style.height) > 36 && parseFloat(grow.style.height) < input.getBoundingClientRect().height - 1, '重开后仍能正常播动画', grow.style.height)
+    ok(pinned(Rm, R0), '重开后的动画中右侧控件不动')
+    await waitFor(() => animAttr() === null, 500)
+
+    // ---- 6. 系统减弱动态效果：即时落位 ----
+    input.textContent = linesText(1)
+    await waitFor(() => animAttr() === 'shrink', 400)
+    await waitFor(() => animAttr() === null, 500)
+    const K0 = snap()
+    mmMatches = true
+    api.set({ reducedMotion: true })
+    for (const fn of [...mmListeners]) fn({ matches: true })
+    input.textContent = linesText(5)
+    await sleep(50)
+    const targetReduced = input.getBoundingClientRect().height
+    const K1 = snap()
+    ok(animAttr() === null && grow.style.height === '', '减弱动态效果开启：不播动画、不写内联高度')
+    ok(near(K1.grow.h, targetReduced, 1.5) && K1.grow.h > K0.grow.h + 1, '减弱动态效果下直接落位到目标高度', K1.grow.h.toFixed(1))
+    ok(pinned(K1, K0), '即时落位时右侧控件仍不动')
+    mmMatches = false
+    api.set({ reducedMotion: false })
+    input.textContent = linesText(1)
+    const resumed = await waitFor(() => animAttr() === 'shrink', 400)
+    ok(resumed, '关掉减弱动态效果后恢复动画', animAttr())
+    await waitFor(() => animAttr() === null, 500)
+    ok(near(R(grow).h, 36, 2), '恢复动画后收尾回 1 行高度', R(grow).h.toFixed(1))
+
+    // ---- 7. 验收截图时刻：收尾干净，切去 30 行触发滚动条后滚动层宽度变化不破坏状态 ----
+    input.textContent = linesText(30)
+    await waitFor(() => animAttr() === 'grow', 400)
+    await waitFor(() => animAttr() === null, 500)
+    await sleep(30)
+    ok(animAttr() === null && near(scroll.clientHeight, 336, 1.5), '30 行最终可见高度 336px 无动画残留', scroll.clientHeight.toFixed(1))
+    ok(near(snap().card.b, A.card.b, 1.5), '最终卡片底边仍在原处')
+    ok(getComputedStyle(grow).overflowY !== 'hidden', '最终 grow overflow 恢复')
+  } catch (error) {
+    lines.push('FAIL 夹具异常：' + (error && error.stack ? error.stack.split('\n').slice(0, 3).join(' | ') : error))
+  }
+  const el = document.getElementById('out')
+  el.textContent = lines.join('\n') + '\n\n' + (lines.some((l) => l.startsWith('FAIL')) ? '有失败项' : '全部通过')
+  document.title = lines.some((l) => l.startsWith('FAIL')) ? 'FAIL' : 'ALL PASS'
+})()
+</script>
+</body>
+</html>
