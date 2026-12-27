@@ -228,9 +228,31 @@
   card.style.width = '912px'
   sync()
 
-  const el = document.getElementById('out')
-  el.textContent = lines.join('\n') + '\n\n' + (lines.some((l) => l.startsWith('FAIL')) ? '有失败项' : '全部通过')
-  document.title = lines.some((l) => l.startsWith('FAIL')) ? 'FAIL' : 'ALL PASS'
+  // ---- 6. 自动响应（v0.10.22）：不调 api.set，只改宽度，ResizeObserver 应自动切档（不再只靠 600ms 轮询） ----
+  ;(async () => {
+    // 轮询等待条件成立（最多 4s）：无头 dump-dom 的虚拟时间里渲染帧很稀疏（实测第二次 RO 通知在 ~1s 才到），
+    // 所以这里只断言「RO 确实自动触发并改对了属性」，不拿 dump-dom 的耗时当真实响应延迟。
+    // 真实浏览器（puppeteer）实测 2 帧内切档：缩窄 ~50ms、拉宽 ~50ms。
+    const waitFor = (cond, ms = 4000) => new Promise((res) => {
+      const t0 = performance.now()
+      const step = () => {
+        if (cond()) return res(true)
+        if (performance.now() - t0 > ms) return res(false)
+        setTimeout(step, 20)
+      }
+      step()
+    })
+    card.style.width = seen.text + 'px'
+    ok(await waitFor(() => card.getAttribute('data-ahig-chipfit') === 'text'), '改宽后不调 api.set：ResizeObserver 自动切到 text', card.getAttribute('data-ahig-chipfit'))
+    ok(getComputedStyle(dsltIcon).display === 'none' && getComputedStyle(dwmcIcon).display === 'none', '自动切档后样式同步生效（logo 立即隐藏）')
+    card.style.width = '912px'
+    ok(await waitFor(() => card.getAttribute('data-ahig-chipfit') === 'full'), '拉宽回 912px：ResizeObserver 自动切回 full', card.getAttribute('data-ahig-chipfit'))
+    ok(getComputedStyle(dsltIcon).display === 'block', '自动切回 full 后 logo 立即显示')
+
+    const el = document.getElementById('out')
+    el.textContent = lines.join('\n') + '\n\n' + (lines.some((l) => l.startsWith('FAIL')) ? '有失败项' : '全部通过')
+    document.title = lines.some((l) => l.startsWith('FAIL')) ? 'FAIL' : 'ALL PASS'
+  })()
 </script>
 </body>
 </html>
