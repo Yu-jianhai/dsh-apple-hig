@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>芯片三档渐进披露（logo / 文字） · 夹具</title>
+<!--
+  复刻两枚带 logo 的 composer 芯片（v0.10.21）：
+    · 古籍 .dslt-btn：svg.dslt-icon + span.dslt-label + span.dslt-dot
+    · 控制电脑 .dwmc-pill：span.dwmc-dot + svg.dwmc-icon + span.dwmc-label
+  期望（以实测宽度为准，不写死阈值）：
+    · 空间充足 → data-ahig-chipfit="full"：两枚 logo 显示，文字显示，工具芯片间距 8px；
+    · 有点紧   → "text"：两枚 logo 隐藏，文字显示；
+    · 最紧     → "icon"：文字（与古籍状态点）隐藏，只留 26×26 方形 logo 按钮；
+    · 关掉「控件行统一」→ 属性清除，恢复宿主原样。
+-->
+<style>
+  :root { color-scheme: dark; }
+  :root {
+    --dsw-alias-label-primary: #f9fafb;
+    --dsw-alias-label-secondary: #cfd3d6;
+    --dsw-alias-label-tertiary: #adb2b8;
+    --dsw-alias-bg-base: #151517;
+    --dsw-alias-bg-layer-1: #232324;
+    --dsw-alias-border-l1: #ffffff0f;
+    --dsw-alias-border-l2: #ffffff1f;
+    --dsw-alias-interactive-bg-hover: #ffffff14;
+    --dsw-alias-state-business-primary: #4d93f8;
+    --dsw-alias-state-success-primary: #34d399;
+    --dsw-alias-state-warn-primary: #fbbf24;
+    --dsw-alias-state-idle-primary: #9ca3af;
+    --dsw-radius-sm: 9px;
+    --dsw-radius-md: 13px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #121212; color: #f9fafb; font: 14px/20px "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .card { width: 912px; margin: 12px; padding: 10px 0 0; border: .5px solid var(--dsw-alias-border-l1); border-radius: 22px; background: #232324; display: flex; flex-direction: column; gap: 14px; position: relative; }
+  .input { padding: 4px 8px 0 14px; min-height: 36px; font: inherit; color: var(--dsw-alias-label-tertiary); }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 4px 8px 8px; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; }
+  .trailing { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; margin-left: auto; }
+  .standardControls { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .activity { display: flex; align-items: center; }
+  .primary { width: 32px; height: 32px; border-radius: 50%; border: none; background: #4d93f8; color: #fff; flex: none; display: grid; place-items: center; }
+  .activity button { width: 28px; height: 28px; border: none; background: transparent; color: inherit; display: inline-flex; align-items: center; justify-content: center; }
+  .chip { height: 26px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: .5px solid transparent; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; }
+  .dslt-btn { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-label-primary); }
+  .dwmc-pill { color: var(--dsw-alias-state-success-primary); border-color: var(--dsw-alias-state-success-primary); }
+  .dsh-mem-pill-hit { color: var(--dsw-alias-state-business-primary); border-color: var(--dsw-alias-state-business-primary); }
+  /* 宿主插件里的图标 / 文字 / 状态点（尺寸来自 dsh-literature-agents 与 dsh-windows-mcp 源码） */
+  .dslt-icon, .dwmc-icon { width: 14px; height: 14px; flex: none; display: block; }
+  .dslt-label { flex: none; }
+  .dslt-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-label-primary); }
+  .dwmc-dot { flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--dsw-alias-state-idle-primary); }
+  .model { width: 220px; justify-content: flex-start; border-color: var(--dsw-alias-border-l2); }
+  .ring { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0; border: none; border-radius: 9px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; line-height: 16px; }
+  .wrap { position: relative; display: inline-flex; flex: 0 0 auto; }
+  #out { margin: 12px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="card" data-composer-card id="card">
+  <div class="GRgSLq_scroll"><div class="GRgSLq_grow"><div class="GRgSLq_input input" data-composer-input contenteditable="true">发消息或创建任务…</div></div></div>
+  <div class="GRgSLq_row row" id="row">
+    <div class="GRgSLq_tools tools" id="tools">
+      <button class="chip add" aria-haspopup="listbox" title="命令" style="width:26px;padding:0">+</button>
+      <div class="modes"><div data-slot="conversation.input.permission" style="display:contents"><button class="chip perm">完全权限</button></div></div>
+      <div data-slot="conversation.input.left" style="display:contents">
+        <button type="button" class="chip dslt-btn" role="switch" aria-checked="true" aria-label="古籍插件已开启（本对话）：点击关闭，下一轮生效" data-on="1" data-failed="0">
+          <svg class="dslt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h6.2v14.5H4z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span class="dslt-label">古籍</span><span class="dslt-dot"></span>
+        </button>
+        <button type="button" class="chip dwmc-pill" data-state="on" data-busy="0" role="switch" aria-checked="true" aria-label="AI 控制电脑">
+          <span class="dwmc-dot"></span>
+          <svg class="dwmc-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.4" y="2.4" width="13.2" height="9" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <span class="dwmc-label">AI 控制电脑</span>
+        </button>
+        <span class="chip dsh-mem-pill-hit">记忆·智能</span>
+        <div class="aag-btn-wrap" style="display:inline-flex"><button class="chip">专家</button></div>
+      </div>
+    </div>
+    <div class="GRgSLq_trailing trailing" id="trailing">
+      <div class="GRgSLq_standardControls standardControls">
+        <div data-slot="conversation.input.right" style="display:contents">
+          <button class="chip ahig-design-chip" style="width:26px;padding:0" aria-label="设计模式">●</button>
+          <button class="chip vr-vision-toggle">识图</button>
+        </div>
+        <div data-slot="conversation.input.model" style="display:contents">
+          <div class="wrap"><button class="model chip">DeepSeek-V4.1-Flash Auto → Low</button></div>
+          <div class="wrap">
+            <button class="ring" aria-haspopup="dialog" aria-label="上下文已用 34%">
+              <svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="none" stroke="#ffffff1f" stroke-width="2.5"/></svg>
+              <span>34%</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="GRgSLq_activity activity">
+        <div data-slot="conversation.input.activity" style="display:contents"><button class="mic" aria-label="语音输入"><svg width="18" height="18" viewBox="0 0 18 18"><rect x="6" y="2" width="6" height="9" rx="3" fill="currentColor"/></svg></button></div>
+      </div>
+      <button class="GRgSLq_primary primary" aria-label="发送"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 2v12" stroke="currentColor" stroke-width="2"/></svg></button>
+    </div>
+  </div>
+</div>
+<pre id="out">running…</pre>
+
+<script>window.__ModuleLoader__ = { load: (def) => { window.__def = def } };</script>
+<script src="../lib/client.js"></script>
+<script>
+  const lines = []
+  const ok = (cond, name, extra) => lines.push((cond ? 'PASS ' : 'FAIL ') + name + (extra !== undefined && extra !== '' ? ' — ' + extra : ''))
+  const ReactStub = { createElement: () => null, Component: class { constructor(p) { this.props = p } setState() {} } }
+  const slots = { register: () => () => {}, inject: (_n, factory) => { for (const _ of factory()) {} } }
+  const theme = {
+    getTheme: () => ({ active: 'dark', preference: 'dark', fontSizes: {}, fontFamilies: {}, themes: [], revision: 1 }),
+    setTheme: () => {}, setFontSize: () => {}, register: () => () => {},
+    overrideTokens: (source, tokens) => {
+      for (const [name, pair] of Object.entries(tokens)) document.documentElement.style.setProperty(name, pair.dark)
+      return () => {}
+    },
+  }
+  const mod = window.__def.factory((id) => (id === 'react' ? ReactStub : {}))
+  mod.apply({ slots, theme, effect: (fn) => fn() })
+  const api = window.dshAppleHig
+  const card = document.getElementById('card')
+  const row = document.getElementById('row')
+  const tools = document.getElementById('tools')
+  const trailing = document.getElementById('trailing')
+  const dslt = card.querySelector('.dslt-btn')
+  const dwmc = card.querySelector('.dwmc-pill')
+  const dsltIcon = card.querySelector('.dslt-icon')
+  const dwmcIcon = card.querySelector('.dwmc-icon')
+  const dsltLabel = card.querySelector('.dslt-label')
+  const dwmcLabel = card.querySelector('.dwmc-label')
+  const dsltDot = card.querySelector('.dslt-dot')
+  const addBtn = card.querySelector('.add')
+  const R = (el) => el.getBoundingClientRect()
+
+  // 按真实布局量三档工具区宽度，复算「该选哪一档」——夹具自己算期望值，避免写死像素阈值
+  function tierWidths() {
+    const out = {}
+    for (const t of ['full', 'text', 'icon']) {
+      card.setAttribute('data-ahig-chipfit', t)
+      out[t] = R(tools).width
+    }
+    return out
+  }
+  function expectedTier() {
+    const w = tierWidths()
+    const cs = getComputedStyle(row)
+    const avail = R(row).width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    const gap = parseFloat(cs.columnGap) || 0
+    const tr = R(trailing).width
+    const fits = (x) => x + gap + tr <= avail + 0.5
+    if (fits(w.full)) return 'full'
+    if (fits(w.text)) return 'text'
+    if (fits(w.icon)) return 'icon'
+    if (w.full <= avail + 0.5) return 'full'
+    if (w.text <= avail + 0.5) return 'text'
+    return 'icon'
+  }
+  const sync = () => api.set({ chips: true })
+  const widthOf = (el) => R(el).width
+
+  // ---- 1. 空间充足：logo + 文字 ----
+  card.style.width = '1000px'
+  sync()
+  ok(card.getAttribute('data-ahig-chipfit') === 'full', '空间充足 → full 档', card.getAttribute('data-ahig-chipfit'))
+  ok(getComputedStyle(dsltIcon).display === 'block' && getComputedStyle(dwmcIcon).display === 'block', 'full：两枚 logo 都显示')
+  ok(getComputedStyle(dsltLabel).display !== 'none' && getComputedStyle(dwmcLabel).display !== 'none', 'full：两段文字都显示')
+  ok(getComputedStyle(dsltDot).display !== 'none', 'full：古籍状态点仍显示')
+  ok(getComputedStyle(tools).gap === '8px', 'full：工具芯片间距收到 8px 给 logo 让位', getComputedStyle(tools).gap)
+  const fullShift = Math.round(R(dsltLabel).left - R(dsltIcon).right)
+  ok(Math.abs(fullShift - 5) <= 1.5, 'full：logo 与文字间距 5px（与其他芯片的 gap 一致）', String(fullShift))
+  const realCardW = 912
+  card.style.width = realCardW + 'px'
+  const exp912 = expectedTier()
+  sync()
+  ok(exp912 === 'full' && card.getAttribute('data-ahig-chipfit') === 'full', '默认 912px 宽卡片（实机值）就是 full 档：logo 与文字同时显示', card.getAttribute('data-ahig-chipfit'))
+
+  // ---- 2. 扫宽度：夹具按同一规则求出期望档位，插件必须吻合 ----
+  const seen = {}
+  let mismatch = []
+  for (let w = 1000; w >= 520; w -= 10) {
+    card.style.width = w + 'px'
+    const exp = expectedTier()
+    seen[exp] = seen[exp] || w
+    sync()
+    const got = card.getAttribute('data-ahig-chipfit')
+    if (got !== exp) mismatch.push(w + ': got ' + got + ' exp ' + exp)
+  }
+  ok(mismatch.length === 0, '20 多个宽度下三档选择与实测宽度规则一致', mismatch.slice(0, 3).join(' | '))
+  ok(seen.full && seen.text && seen.icon, '扫宽中三档都出现过', JSON.stringify(seen))
+
+  // ---- 3. 有一点不充足：删掉 logo，只留文字 ----
+  card.style.width = seen.text + 'px'
+  sync()
+  ok(card.getAttribute('data-ahig-chipfit') === 'text', '宽度 ' + seen.text + ' → text 档', card.getAttribute('data-ahig-chipfit'))
+  ok(getComputedStyle(dsltIcon).display === 'none' && getComputedStyle(dwmcIcon).display === 'none', 'text：两枚 logo 隐藏')
+  ok(getComputedStyle(dsltLabel).display !== 'none' && getComputedStyle(dwmcLabel).display !== 'none', 'text：两段文字仍显示')
+  ok(getComputedStyle(tools).gap === '12px', 'text：工具间距回到默认 12px', getComputedStyle(tools).gap)
+  const tr1 = R(tools)
+  const tr2 = R(card.querySelector('.standardControls'))
+  ok(Math.abs(tr1.top - tr2.top) <= 1.5, 'text 档整行不换行（tools 与标准控件同一行）', Math.round(tr1.top) + ' / ' + Math.round(tr2.top))
+
+  // ---- 4. 再不充足：删掉文字，只留 logo ----
+  card.style.width = seen.icon + 'px'
+  sync()
+  ok(card.getAttribute('data-ahig-chipfit') === 'icon', '宽度 ' + seen.icon + ' → icon 档', card.getAttribute('data-ahig-chipfit'))
+  ok(getComputedStyle(dsltIcon).display === 'block' && getComputedStyle(dwmcIcon).display === 'block', 'icon：两枚 logo 显示')
+  ok(getComputedStyle(dsltLabel).display === 'none' && getComputedStyle(dwmcLabel).display === 'none', 'icon：两段文字隐藏')
+  ok(getComputedStyle(dsltDot).display === 'none', 'icon：古籍状态点隐藏（只留 logo）')
+  const mid = (el) => { const r = R(el); return r.left + r.width / 2 }
+  ok(Math.round(widthOf(dslt)) === 26 && Math.round(R(dslt).height) === 26 && Math.round(widthOf(dsltIcon)) === 14, 'icon：古籍是 26×26 方形按钮，中间只有 14px logo', Math.round(widthOf(dslt)) + ' / ' + Math.round(widthOf(dsltIcon)))
+  ok(Math.round(widthOf(dwmc)) === 26 && Math.round(R(dwmc).height) === 26 && Math.round(widthOf(dwmcIcon)) === 14, 'icon：控制电脑是 26×26 方形按钮，中间只有 14px logo', Math.round(widthOf(dwmc)) + ' / ' + Math.round(widthOf(dwmcIcon)))
+  ok(Math.abs(mid(dslt) - mid(dsltIcon)) <= 1 && Math.abs(mid(dwmc) - mid(dwmcIcon)) <= 1, 'icon：两枚 logo 在各自方形按钮里水平居中', mid(dslt).toFixed(1) + ' / ' + mid(dsltIcon).toFixed(1))
+  ok(Math.round(widthOf(addBtn)) === 26, 'icon：与「+」按钮同宽 26px', String(Math.round(widthOf(addBtn))))
+  const cD = getComputedStyle(dslt).color, cW = getComputedStyle(dwmc).color
+  ok(cD && cD !== 'rgb(0, 0, 0)' && cD === getComputedStyle(dsltIcon).color, 'icon：古籍 logo 继承状态色（与文字色同源）', cD)
+  ok(cW && cW === getComputedStyle(dwmcIcon).color, 'icon：控制电脑 logo 继承状态色（与文字色同源）', cW)
+  ok(dwmc.getAttribute('aria-label') === 'AI 控制电脑' && dslt.getAttribute('aria-checked') === 'true', 'icon：aria-label / aria-checked 原样保留（读屏仍知道是什么）')
+
+  // ---- 5. 关掉开关：属性清理，恢复宿主原样 ----
+  api.set({ chips: false })
+  ok(!card.hasAttribute('data-ahig-chipfit'), '关掉「控件行统一」→ data-ahig-chipfit 已清除')
+  ok(getComputedStyle(dsltIcon).display === 'block' && getComputedStyle(dsltLabel).display !== 'none', '关掉后恢复宿主自己的「logo + 文字」观感')
+  api.set({ chips: true })
+  ok(card.hasAttribute('data-ahig-chipfit'), '重新打开后档位恢复设置')
+  card.style.width = '912px'
+  sync()
+
+  const el = document.getElementById('out')
+  el.textContent = lines.join('\n') + '\n\n' + (lines.some((l) => l.startsWith('FAIL')) ? '有失败项' : '全部通过')
+  document.title = lines.some((l) => l.startsWith('FAIL')) ? 'FAIL' : 'ALL PASS'
+</script>
+</body>
+</html>
