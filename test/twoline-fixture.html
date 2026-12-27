@@ -186,24 +186,22 @@
   ok(getComputedStyle(row).minHeight !== '104px', '行不再写 min-height:104px，不替输入文字留高度', getComputedStyle(row).minHeight)
   ok(getComputedStyle(row).paddingRight === '64px', '行右侧让出边栏 64px（56 + 8 间隙）', getComputedStyle(row).paddingRight)
 
-  // ---- 3. 三个控件：32×32、环内无数字、垂直间距 8px、四边留白约 12px ----
+  // ---- 3. v0.10.25：所有高度统一固定紧凑档 24/24/32，钉卡片右下，不随输入变高而移动/缩放 ----
   const rr = R(ring), mr = R(mic), pr = R(primary)
-  ok(Math.round(rr.w) === 32 && Math.round(rr.h) === 32, '环 32×32，与发送同大', rr.w + '×' + rr.h)
-  ok(Math.round(mr.w) === 32 && Math.round(mr.h) === 32, '麦克风外层 32×32', mr.w + '×' + mr.h)
-  ok(Math.round(pr.w) === 32 && Math.round(pr.h) === 32, '发送 32×32', pr.w + '×' + pr.h)
+  ok(Math.round(rr.w) === 24 && Math.round(rr.h) === 24, '常规高度卡片：环固定 24×24', rr.w + '×' + rr.h)
+  ok(Math.round(mr.w) === 24 && Math.round(mr.h) === 24, '常规高度卡片：麦克风外层固定 24×24', mr.w + '×' + mr.h)
+  ok(Math.round(pr.w) === 32 && Math.round(pr.h) === 32, '常规高度卡片：发送固定 32×32', pr.w + '×' + pr.h)
   const micBtn = mic.querySelector('button')
-  ok(Math.round(R(micBtn).w) === 32 && Math.round(R(micBtn).h) === 32, '麦克风按钮本体 32×32', Math.round(R(micBtn).w) + '×' + Math.round(R(micBtn).h))
-  ok(Math.round(R(ring.querySelector('svg')).w) === 32, '环的 svg 放大到 32px', String(R(ring.querySelector('svg')).w))
-  ok(Math.round(R(mic.querySelector('svg')).w) === 20, '麦克风图标放大到 20px', String(R(mic.querySelector('svg')).w))
+  ok(Math.round(R(micBtn).w) === 24 && Math.round(R(micBtn).h) === 24, '麦克风按钮本体固定 24×24', Math.round(R(micBtn).w) + '×' + Math.round(R(micBtn).h))
+  ok(Math.round(R(ring.querySelector('svg')).w) === 24, '环 svg 固定 24px', String(R(ring.querySelector('svg')).w))
+  ok(Math.round(R(mic.querySelector('svg')).w) === 16, '麦克风图标固定 16px', String(R(mic.querySelector('svg')).w))
   ok(getComputedStyle(ringText).display === 'none', '环中间的数字隐藏')
   ok(Math.abs(cx(rr) - cx(mr)) <= 1.5 && Math.abs(cx(mr) - cx(pr)) <= 1.5, '三件水平居中对齐', [cx(rr), cx(mr), cx(pr)].map((v) => v.toFixed(1)).join(' / '))
-  ok(Math.abs(cr.r - rr.r - 12.5) <= 1 && Math.abs(cr.r - pr.r - 12.5) <= 1 && Math.abs(cr.r - mr.r - 12.5) <= 1, '三件距卡片右缘约 12px（56px 边栏中线，含 .5 边框）', [cr.r - rr.r, cr.r - mr.r, cr.r - pr.r].map((v) => v.toFixed(1)).join(' / '))
+  ok(Math.abs(cr.r - rr.r - 16.5) <= 1 && Math.abs(cr.r - mr.r - 16.5) <= 1 && Math.abs(cr.r - pr.r - 12.5) <= 1, '三件右留白固定：小件 16、发送 12（同在 56px 边栏中线上）', [cr.r - rr.r, cr.r - mr.r, cr.r - pr.r].map((v) => v.toFixed(1)).join(' / '))
   const gap1 = mr.t - rr.b, gap2 = pr.t - mr.b
   ok(Math.abs(gap1 - 8) <= 1 && Math.abs(gap2 - 8) <= 1, '环→麦克风→发送间隔 8px（8pt 网格）', gap1.toFixed(1) + ' / ' + gap2.toFixed(1))
-  const groupMid = (rr.t + pr.b) / 2, cardMid = (cr.t + cr.b) / 2
-  ok(Math.abs(groupMid - cardMid) <= 1.5, '竖列整体在卡片里垂直居中', groupMid.toFixed(1) + ' vs ' + cardMid.toFixed(1))
+  ok(Math.abs((cr.b - pr.b) - 12.5) <= 1.5 && Math.abs((cr.b - mr.b) - 52.5) <= 1.5 && Math.abs((cr.b - rr.b) - 84.5) <= 1.5, '三件钉底：距卡底固定 12 / 52 / 84', [cr.b - pr.b, cr.b - mr.b, cr.b - rr.b].map((v) => v.toFixed(1)).join(' / '))
   ok(pr.b <= cr.b && rr.t >= cr.t, '竖列完全落在卡片内', 'ring.top=' + Math.round(rr.t) + ' card.bottom=' + Math.round(cr.b))
-  ok(Math.abs((rr.t - cr.t) - (cr.b - pr.b)) <= 1.5 && rr.t - cr.t >= 10, '常规档上下留白等距且不少于 10px（不贴 22px 圆角；宿主两行卡实测 136 → 12px）', (rr.t - cr.t).toFixed(1) + ' / ' + (cr.b - pr.b).toFixed(1))
 
   // ---- 4. 宽卡片：左侧所有控件保持在同一行 ----
   const wTools = R(wideCard.querySelector('.tools'))
@@ -239,9 +237,26 @@ ok(Math.abs(wCard.b - wRowB.b) < 1 || (wRowB.t - wCard.t) > 60, '紧凑档：多
   ok(nStd.t > nTools.b, '变窄后宿主自己把标准控件换到下一行', 'std.top=' + Math.round(nStd.t) + ' tools.bottom=' + Math.round(nTools.b))
   ok(wideCard.getAttribute('data-ahig-rail') === '1', '变窄后边栏仍在')
   const nCr = R(wideCard), nRing = R(ring2)
-  ok(Math.abs(nCr.r - nRing.r - 12.5) <= 1.5 && nStd.r <= nCr.r - 56, '变窄后竖排仍在边栏、左侧控件不压到边栏', 'ring.right=' + Math.round(nRing.r) + ' std.right=' + Math.round(nStd.r) + ' card.right=' + Math.round(nCr.r))
-ok(!wideCard.hasAttribute('data-ahig-rail-tight') && Math.round(nRing.w) === 32, '变窄换行后恢复 32px 常规竖排', 'tight=' + wideCard.getAttribute('data-ahig-rail-tight') + ' ring=' + Math.round(nRing.w))
+  ok(Math.abs(nCr.r - nRing.r - 16.5) <= 1.5 && nStd.r <= nCr.r - 56, '变窄后竖排仍在边栏、左侧控件不压到边栏', 'ring.right=' + Math.round(nRing.r) + ' std.right=' + Math.round(nStd.r) + ' card.right=' + Math.round(nCr.r))
+  ok(Math.round(nRing.w) === 24 && Math.round(R(wideCard.querySelector('[class*="_primary"]')).w) === 32, '变窄换行后右侧三件仍固定 24/24/32', 'ring=' + Math.round(nRing.w))
   wideCard.style.width = '900px'
+  api.set({ chips: true })
+
+  // ---- 6. v0.10.25：输入区把卡片撑高（如长文本/附件）时，右侧三件大小与距底位置不变 ----
+  const WB = R(wideCard), WR = R(ring2), WM = R(wideCard.querySelector('[class*="_activity"]')), WP = R(wideCard.querySelector('[class*="_primary"]'))
+  wideCard.style.height = '260px'
+  wideCard.style.transform = 'translateY(-140px)' /* 模拟真实输入框向上长高：顶边上移 140、底边留在原处 */
+  api.set({ chips: true })
+  const TB = R(wideCard), TR = R(ring2), TM = R(wideCard.querySelector('[class*="_activity"]')), TP = R(wideCard.querySelector('[class*="_primary"]'))
+  ok(TB.h >= 258 && TB.h > WB.h + 100, '模拟输入区抬高：卡片由 120 长到 260', 'h=' + Math.round(TB.h))
+  ok(Math.round(TR.w) === 24 && Math.round(TM.w) === 24 && Math.round(TP.w) === 32 && Math.round(R(ring2.querySelector('svg')).w) === 24 && Math.round(wideCard.querySelector('[class*="_activity"] svg').getBoundingClientRect().width) === 16, '变高后右侧控件大小不变（环 24 / 麦 24 · 图标 16 / 发送 32）', [TR.w, TM.w, TP.w].join('/'))
+  ok(Math.abs((WB.b - WR.b) - (TB.b - TR.b)) <= 1 && Math.abs((WB.b - WM.b) - (TB.b - TM.b)) <= 1 && Math.abs((WB.b - WP.b) - (TB.b - TP.b)) <= 1, '变高后三件距卡底的锚点不变（12 / 52 / 84）', [TB.b - TR.b, TB.b - TM.b, TB.b - TP.b].map((v) => v.toFixed(1)).join(' / '))
+  ok(Math.abs(TB.b - WB.b) <= 1.5, '模拟成立：卡片顶边上移、底边留在原处', 'bottom Δ=' + (TB.b - WB.b).toFixed(1))
+  ok(Math.abs(TR.t - WR.t) <= 1 && Math.abs(TM.t - WM.t) <= 1 && Math.abs(TP.t - WP.t) <= 1, '因底边不动、锚点与尺寸不变，三件在屏幕上的绝对位置也不变', [TR.t - WR.t, TM.t - WM.t, TP.t - WP.t].map((v) => v.toFixed(1)).join(' / '))
+  const TBrow = R(wideRow)
+  ok(Math.abs(TB.b - TBrow.b) <= 1.5, '变高后左侧控件行仍钉卡底（余量只在输入区）', 'row.bottom-card.bottom=' + (TB.b - TBrow.b).toFixed(1))
+  wideCard.style.height = ''
+  wideCard.style.transform = ''
   api.set({ chips: true })
 
   // ---- 6. 关掉「控件行统一」→ 全部撤掉，恢复宿主原样 ----
