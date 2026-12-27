@@ -17,6 +17,7 @@
     · 只要 chips 开着，每张输入卡都常驻 [data-ahig-rail="1"]（不再等换行）；
     · 卡片最右 48px 是边栏（::after 画 .5px 竖线），输入区让出 48px，文字不进入边栏；
     · 环 32×32（与发送同大）、环内数字隐藏、麦克风 32×32 + 图标 20px、发送 32×32；
+    · v0.10.20 起单行卡高度不足 124 时（实测 ~98）走紧凑档：环 24、麦克风 24(图标 16)、发送仍 32，环钉顶 5px、发送钉底 5px、麦克风取中点，三件都在卡内且上下间距相等；
     · 三者水平在边栏中线（距卡片右缘 8px），垂直间距 10px、整体在卡片里垂直居中；
     · 宽卡片（900px）工具芯片与设计模式/识图/模型同处一行；更窄时由宿主自己换行。
     · 关掉「控件行统一」→ 属性全部撤掉，恢复宿主原样。
@@ -209,9 +210,17 @@
   ok(wStd.l > wTools.r - .5, '宽卡片：标准控件组排在工具芯片右侧', Math.round(wStd.l) + ' > ' + Math.round(wTools.r))
   const wCard = R(wideCard), wRing = R(ring2)
   const wAfter = getComputedStyle(wideCard, '::after')
-  ok(wAfter.content !== 'none' && Math.abs(wCard.r - wRing.r - 8) <= 1, '宽卡片同样保持竖排 + 边栏分隔', 'ring.right=' + Math.round(wRing.r) + ' card.right=' + Math.round(wCard.r))
-  const wRingSvg = ring2.querySelector('svg')
-  ok(Math.round(R(wRingSvg).w) === 32 && Math.round(R(ring2).w) === 32, '宽卡片里的环仍是 32×32', Math.round(R(ring2).w) + 'x' + Math.round(R(wRingSvg).w))
+  ok(wAfter.content !== 'none', '宽卡片同样有边栏分隔线', 'ring.right=' + Math.round(wRing.r) + ' card.right=' + Math.round(wCard.r))
+  ok(wideCard.getAttribute('data-ahig-rail-tight') === '1', '单行宽卡（高度 < 124）自动走紧凑竖排')
+const wRingSvg = ring2.querySelector('svg')
+ok(Math.round(R(wRingSvg).w) === 24 && Math.round(R(ring2).w) === 24, '紧凑档：环 24×24', Math.round(R(ring2).w) + 'x' + Math.round(R(wRingSvg).w))
+const wMic = R(wideCard.querySelector('[class*="_activity"]')), wMicSvg = R(wideCard.querySelector('[class*="_activity"] svg')), wPr = R(wideCard.querySelector('[class*="_primary"]'))
+ok(Math.round(wMic.w) === 24 && Math.round(wMic.h) === 24 && Math.round(wMicSvg.w) === 16, '紧凑档：麦克风 24×24 + 图标 16px', Math.round(wMic.w) + '×' + Math.round(wMic.h) + ' svg ' + Math.round(wMicSvg.w))
+ok(Math.round(wPr.w) === 32 && Math.round(wPr.h) === 32, '紧凑档：发送仍 32×32', Math.round(wPr.w) + '×' + Math.round(wPr.h))
+ok(Math.abs(cx(wRing) - cx(wMic)) <= 1.5 && Math.abs(cx(wMic) - cx(wPr)) <= 1.5 && Math.abs((wCard.r - cx(wRing)) - 24) <= 1, '紧凑档：三件仍在 48px 边栏中线上', [cx(wRing), cx(wMic), cx(wPr)].map((v) => v.toFixed(1)).join(' / '))
+const wGap1 = wMic.t - R(ring2).b, wGap2 = wPr.t - wMic.b
+ok(wGap1 >= 2 && Math.abs(wGap1 - wGap2) <= 1, '紧凑档：环→麦克风→发送上下间距相等且不为负', wGap1.toFixed(1) + ' / ' + wGap2.toFixed(1))
+ok(R(ring2).t >= wCard.t && wPr.b <= wCard.b, '紧凑档：环与发送都完整落在卡片内', 'ring.top=' + Math.round(R(ring2).t) + ' card.top=' + Math.round(wCard.t) + ' send.bottom=' + Math.round(wPr.b) + ' card.bottom=' + Math.round(wCard.b))
 
   // ---- 5. 宽卡片变窄 → 由宿主自己换行，边栏仍竖排 ----
   wideCard.style.width = '420px'
@@ -223,6 +232,7 @@
   ok(wideCard.getAttribute('data-ahig-rail') === '1', '变窄后边栏仍在')
   const nCr = R(wideCard), nRing = R(ring2)
   ok(Math.abs(nCr.r - nRing.r - 8) <= 1 && nStd.r <= nCr.r - 48, '变窄后竖排仍在边栏、左侧控件不压到边栏', 'ring.right=' + Math.round(nRing.r) + ' std.right=' + Math.round(nStd.r) + ' card.right=' + Math.round(nCr.r))
+ok(!wideCard.hasAttribute('data-ahig-rail-tight') && Math.round(nRing.w) === 32, '变窄换行后恢复 32px 常规竖排', 'tight=' + wideCard.getAttribute('data-ahig-rail-tight') + ' ring=' + Math.round(nRing.w))
   wideCard.style.width = '900px'
   api.set({ chips: true })
 
