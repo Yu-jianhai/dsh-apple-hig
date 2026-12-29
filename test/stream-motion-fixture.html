@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>流式文字节拍 / 新段落 / 工具行入场 · 夹具</title>
+<!--
+  v0.10.28 的真实浏览器验收：
+  1) 快速流 / 一次到达一大块：每字起始时刻严格递增，不再被 max-delay 截成同一时刻；
+     全局节拍接着上一批排，尾部滞后有上限。
+  2) 最终回复正文（data-streaming + CSS Modules 的 *_markdown，无 data-markdown-variant）
+     同样走重影逐字；新段落用 420ms 的块级淡入上移。
+  3) 新工具调用行 200ms 入场；running→ok 只做状态轻过渡；宿主折叠行不碰。
+  4) 关开关取消通过 Web Animations 启动的原节点动画。
+-->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #121212; color: #d1d5db; font: 14px/22px "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .think { margin: 14px; max-width: 760px; }
+  .thinkBody { border-left: 2px solid #333; padding-left: 12px; }
+  [data-markdown-variant] p, [class*="_markdown"] p { margin: 0 0 6px; white-space: pre-wrap; word-break: break-word; }
+  .xMeOpW_root { margin: 14px; max-width: 760px; }
+  [data-slot="tool.call.toolview"] { margin: 8px 14px; }
+  #out { margin: 14px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="think" data-variant="think" data-state="running" data-expanded="true">
+  <div class="thinkHeader">思考中…</div>
+  <div class="thinkBody"><div class="GRA1Wq_markdown" data-markdown-variant="compact"><p id="tp1">起点。</p></div></div>
+</div>
+<div class="xMeOpW_root" data-streaming>
+  <div class="xMeOpW_body"><div class="GRA1Wq_markdown" id="finalMd"><p id="fp1">已有正文。</p></div></div>
+</div>
+<pre id="out">running…</pre>
+
+<script>window.__ModuleLoader__ = { load: (def) => { window.__def = def } };</script>
+<script src="../lib/client.js"></script>
+<script>
+  const lines = []
+  const ok = (cond, name, extra) => lines.push((cond ? 'PASS ' : 'FAIL ') + name + (extra !== undefined && extra !== '' ? ' — ' + extra : ''))
+  const ReactStub = { createElement: () => null, Component: class { constructor(p) { this.props = p } setState() {} } }
+  const slots = { register: () => () => {}, inject: (_n, factory) => { for (const _ of factory()) {} } }
+  const theme = {
+    getTheme: () => ({ active: 'dark', preference: 'dark', fontSizes: {}, fontFamilies: {}, themes: [], revision: 1 }),
+    setTheme: () => {}, setFontSize: () => {}, register: () => () => {},
+    overrideTokens: () => () => {},
+  }
+  const mod = window.__def.factory((id) => (id === 'react' ? ReactStub : {}))
+  mod.apply({ slots, theme, effect: (fn) => fn() })
+  const api = window.dshAppleHig
+  const sleep = (ms) => new Promise((res) => setTimeout(res, ms))
+  const row = document.querySelector('[data-variant="think"]')
+  const md = row.querySelector('[data-markdown-variant]')
+  const tp1 = document.getElementById('tp1')
+  const finalRoot = document.querySelector('[data-streaming]')
+  const finalMd = document.getElementById('finalMd')
+  const fp1 = document.getElementById('fp1')
+  const ghostIn = (root) => root.querySelector(':scope > [data-ahig-think-ghost="1"]')
+  const delaysOf = (root) => root ? [...root.querySelectorAll('.ahig-think-ch')].map((s) => parseFloat(s.style.getPropertyValue('--ahig-think-delay'))) : []
+  const strictlyUp = (arr, eps) => arr.length > 1 && arr.every((v, i) => i === 0 || (Number.isFinite(v) && v > arr[i - 1] + (eps || 0)))
+
+  if (!location.search.includes('preview')) (async () => {
+   try {
+    await sleep(80)
+    ok(api.thinking().tracked === 2 && !ghostIn(md) && !ghostIn(finalMd), '启动：思考根与最终正文根都按静态基线跟踪，不重播'
+      , 'tracked=' + api.thinking().tracked)
+
+    // ---- 1. 一次到达 40 个汉字：铺满窗口、每个字起始都不同 ----
+    const burst = '春江潮水连海平海上明月共潮生滟滟随波千万里何处春江无月明江流宛转绕芳甸月照花林皆似霰空里流霜不觉飞汀上白沙看不见江天一色无纤尘皎皎空中孤月轮'.slice(0, 40)
+    let thinkText = '起点。' + burst
+    tp1.textContent = thinkText
+    await sleep(40)
+    const gBurst = ghostIn(md)
+    const dBurst = delaysOf(gBurst)
+    ok(dBurst.length === 40, '40 个新字都有独立动画 span', 'n=' + dBurst.length)
+    ok(strictlyUp(dBurst, 0.05), '同一批 40 字：起始 delay 严格递增，没有同一时刻的组', 'first=' + dBurst[0] + ' last=' + dBurst[dBurst.length - 1])
+    ok(dBurst[dBurst.length - 1] - dBurst[0] >= 100 && dBurst[dBurst.length - 1] <= 221,
+      '大块在限定的铺开窗口内（整批不截成同一时刻，尾部滞后 ≤ 220ms）', 'spread=' + (dBurst[dBurst.length - 1] - dBurst[0]))
+    ok(new Set(dBurst).size === dBurst.length, '40 个 delay 两两不同（去掉旧的 max-delay 分组）', 'unique=' + new Set(dBurst).size)
+    let tr = api.thinking().rows.find((r) => r.state === 'running')
+    ok(tr && tr.stepMs > 0 && tr.stepMs <= 12 && tr.pendingMs <= 225, '大块按字数收紧每字步距，尾部滞后有界'
+      , JSON.stringify({ stepMs: tr && tr.stepMs, pendingMs: tr && tr.pendingMs, batch: tr && tr.batch }))
+    await sleep(520)
+    ok(!ghostIn(md), '大块字全部播完后自动撤重影恢复原文')
+
+    // ---- 2. 持续快速追加：全局节拍延续，多批之间不重叠成团 ----
+    tp1.textContent = '重置静态基线。'
+    await sleep(380)
+    thinkText = '重置静态基线。'
+    for (let b = 0; b < 6; b++) {
+      thinkText += '流式快字' + '一二三四五六七八九十'[b] + '排成一行'
+      tp1.textContent = thinkText
+      await sleep(24)
+    }
+    await sleep(28)
+    const gFast = ghostIn(md)
+    const dFast = delaysOf(gFast)
+    ok(dFast.length >= 30, '快速流多批新字都保留动画 span', 'n=' + dFast.length)
+    ok(strictlyUp(dFast, 0.05), '跨批全局节拍严格递增：后批接着前批排，不各自从 0 点火', 'first=' + dFast[0] + ' last=' + dFast[dFast.length - 1])
+    ok(new Set(dFast).size === dFast.length, '跨批没有两个新字共用同一 delay', 'unique=' + new Set(dFast).size)
+    const gaps = dFast.slice(1).map((v, i) => v - dFast[i])
+    ok(gaps.every((g) => g > 0 && g <= 12.05), '相邻两字起始间隔不超过慢速上限 12ms，也没有零间隔', 'maxGap=' + Math.max.apply(null, gaps))
+    tr = api.thinking().rows.find((r) => r.state === 'running')
+    ok(tr && tr.stepMs < 12 && tr.pendingMs <= 225, '快速流自动收紧步距，滞后不随批数累积', JSON.stringify({ stepMs: tr && tr.stepMs, pendingMs: tr && tr.pendingMs, batch: tr && tr.batch }))
+    await sleep(520)
+    ok(!ghostIn(md), '快速流结束后按计划收尾')
+
+    // ---- 3. 最终回复正文：无 data-markdown-variant 也走重影；新段落块 420ms 优雅淡入 ----
+    fp1.textContent = '已有正文。新的'
+    await sleep(40)
+    const gFinal = ghostIn(finalMd)
+    ok(!!gFinal && delaysOf(gFinal).length === 2, 'data-streaming 的 *_markdown 根里新字也有逐字动画', 'n=' + delaysOf(gFinal).length)
+    ok(strictlyUp(delaysOf(gFinal), 0.05), '最终正文新字同样逐字错开')
+    const fp2 = document.createElement('p')
+    fp2.id = 'fp2'
+    fp2.textContent = '换行后的新段落。'
+    finalMd.appendChild(fp2)
+    await sleep(40)
+    const gPara = ghostIn(finalMd)
+    const ghostP2 = [...(gPara ? gPara.children : [])].find((el) => el.textContent.includes('换行后的新段落'))
+    const ghostP1 = [...(gPara ? gPara.children : [])].find((el) => el.textContent.includes('已有正文'))
+    ok(!!ghostP2 && ghostP2.classList.contains('ahig-flow-enter'), '新段落（换行后第一次出现的整块）挂上块级入场', ghostP2 ? ghostP2.className : 'none')
+    ok(!!ghostP1 && !ghostP1.classList.contains('ahig-flow-enter'), '旧段落不跟着重播块级动画')
+    const pcs = ghostP2 ? getComputedStyle(ghostP2) : null
+    ok(pcs && pcs.animationName === 'ahig-flow-block-in' && pcs.animationDuration === '0.42s',
+      '换行块级淡入放慢到 420ms（原 200ms）', pcs ? pcs.animationName + ' / ' + pcs.animationDuration : 'none')
+    ok(pcs && pcs.animationTimingFunction.includes('cubic-bezier(0.22, 1, 0.36, 1)'), '块级用柔和减速曲线，不是线性', pcs ? pcs.animationTimingFunction : '')
+    ok(fp2.getAnimations().length === 0, '重影接管时不给原件再起一份隐藏动画（避免撤影跳相位）')
+    ok(fp2.textContent === '换行后的新段落。' && fp2.parentElement === finalMd, '新段落原件保持原位原内容')
+    await sleep(540)
+    ok(!ghostIn(finalMd), '最终正文/新段落动画结束后恢复原件')
+
+    // ---- 4. 无文字新块（代码块）：原件上用 WAAPI，同样 420ms + 柔和减速 ----
+    const pre = document.createElement('pre')
+    pre.id = 'codeBlock'
+    const code = document.createElement('code')
+    code.textContent = 'const a = 1'
+    pre.appendChild(code)
+    finalMd.appendChild(pre)
+    await sleep(70)
+    const preAnims = pre.getAnimations()
+    const preTiming = preAnims.length ? preAnims[0].effect.getTiming() : null
+    ok(preAnims.length >= 1 && preTiming && preTiming.duration === 420,
+      '新代码块在原节点上做 420ms 块级入场（不逐字、不重影）', preTiming ? JSON.stringify({ duration: preTiming.duration, easing: preTiming.easing }) : 'no animation')
+    ok(preTiming && String(preTiming.easing).includes('cubic-bezier(0.22, 1, 0.36, 1)'), '原节点块级入场与重影用同一条减速曲线')
+
+    // ---- 5. 新工具调用行整行入场，状态变化只轻过渡 ----
+    const toolRow = document.createElement('div')
+    toolRow.id = 'toolRow'
+    toolRow.setAttribute('data-chat-flow-key', 'tool-1')
+    toolRow.setAttribute('data-chat-flow-kind', 'tool-call')
+    toolRow.innerHTML = '<div data-slot="tool.call.toolview"><div class="hKdVjq_root" data-variant="bash" data-tool="bash" data-state="running"><span>运行命令中</span></div></div>'
+    document.body.insertBefore(toolRow, document.getElementById('out'))
+    await sleep(60)
+    const toolState = toolRow.querySelector('[data-state]')
+    const rowAnims = toolRow.getAnimations()
+    const rowTiming = rowAnims.length ? rowAnims[0].effect.getTiming() : null
+    ok(rowAnims.length >= 1 && rowTiming && rowTiming.duration === 200, '新工具调用行原节点整行 200ms 入场', rowTiming ? JSON.stringify({ duration: rowTiming.duration }) : 'no animation')
+    ok(toolState.getAnimations().length === 0, '此刻状态子节点还没动画')
+    await sleep(220)
+    const rest = toolRow.getAnimations()
+    // 无头 --virtual-time-budget 只快进定时器，不推进合成动画时钟；手动 finish 验证终点与 fill:none
+    rest.forEach((a) => a.finish())
+    const restCs = getComputedStyle(toolRow)
+    ok(rest.length >= 1 && rest.every((a) => a.playState === 'finished') && restCs.opacity === '1' && restCs.transform === 'none',
+      '行入场动画播完自动结束，不残留透明/位移', JSON.stringify({ animations: rest.map((a) => a.playState), opacity: restCs.opacity, transform: restCs.transform }))
+    toolState.setAttribute('data-state', 'ok')
+    await sleep(60)
+    const stAnims = toolState.getAnimations()
+    const stTiming = stAnims.length ? stAnims[0].effect.getTiming() : null
+    ok(stAnims.length >= 1 && stTiming && stTiming.duration === 180, '工具 running→ok 只做 180ms 状态轻过渡', stTiming ? JSON.stringify({ duration: stTiming.duration }) : 'no animation')
+
+    // ---- 6. 新助手行淡入；宿主自带折叠动画的行（data-chat-motion）跳过 ----
+    const hostMotion = document.createElement('div')
+    hostMotion.id = 'hostMotion'
+    hostMotion.setAttribute('data-chat-flow-key', 'a-1')
+    hostMotion.setAttribute('data-chat-flow-kind', 'assistant-step')
+    hostMotion.setAttribute('data-chat-motion', 'reveal')
+    hostMotion.textContent = '宿主自己在做展开动画的行'
+    document.body.insertBefore(hostMotion, document.getElementById('out'))
+    const newRow = document.createElement('div')
+    newRow.id = 'newRow'
+    newRow.setAttribute('data-chat-flow-key', 'a-2')
+    newRow.setAttribute('data-chat-flow-kind', 'assistant-step')
+    newRow.textContent = '新出现的助手行'
+    document.body.insertBefore(newRow, document.getElementById('out'))
+    await sleep(60)
+    const nrAnims = newRow.getAnimations()
+    const nrTiming = nrAnims.length ? nrAnims[0].effect.getTiming() : null
+    ok(nrAnims.length >= 1 && nrTiming && nrTiming.duration === 200, '新助手行原节点 200ms 淡入上移', nrTiming ? JSON.stringify({ duration: nrTiming.duration }) : 'no animation')
+    ok(hostMotion.getAnimations().length === 0, '宿主 data-chat-motion 行不叠加插件的 WAAPI 动画')
+
+    // ---- 7. 关开关：正在跑的原节点动画立即取消 ----
+    const liveRow = document.createElement('div')
+    liveRow.id = 'liveRow'
+    liveRow.setAttribute('data-chat-flow-key', 'tool-2')
+    liveRow.setAttribute('data-chat-flow-kind', 'tool-call')
+    liveRow.innerHTML = '<div data-slot="tool.call.toolview"><div data-state="running">第二条工具行</div></div>'
+    document.body.insertBefore(liveRow, document.getElementById('out'))
+    await sleep(50)
+    ok(liveRow.getAnimations().length >= 1, '关开关前第二条工具行正在播入场')
+    api.set({ thinkingMotion: false })
+    ok(document.documentElement.getAttribute('data-ahig-thinking') === '0', '关闭开关：html 属性立即变 0')
+    ok(liveRow.getAnimations().length === 0, '关闭开关：WAAPI 入场动画立即取消，不残留中途透明/位移')
+    ok(!ghostIn(md) && !ghostIn(finalMd), '关闭开关：两处重影都撤掉')
+    ok(liveRow.textContent.includes('第二条工具行') && toolRow.textContent.includes('运行命令中') && fp2.textContent === '换行后的新段落。', '关闭后原节点与文字完整可见')
+
+   } catch (error) {
+    lines.push('FAIL 夹具运行异常：' + (error && error.stack ? error.stack : error))
+   }
+    const el = document.getElementById('out')
+    const fails = lines.filter((l) => l.startsWith('FAIL'))
+    el.textContent = lines.join('\n') + '\n\n' + (fails.length ? fails.length + ' 项失败' : '全部通过')
+    document.title = fails.length ? 'FAIL' : 'ALL PASS'
+  })()
+</script>
+</body>
+</html>
