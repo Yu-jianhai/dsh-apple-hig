@@ -262,7 +262,7 @@ ok(attrs.get('data-ahig-transition') === '1', '切换动画开关默认开（v0.
 // 切换动画的触发器：只挂一个 observer、只盯 data-conversation-session 一个属性
 {
   const live = observers.filter((o) => !o.disconnected)
-  ok(live.length === 1, '默认只装一个常驻 MutationObserver（切换动画；标签去重默认关）', String(live.length))
+  ok(live.length === 2, '默认装两个常驻 MutationObserver（切换动画 + 思考流逐字动画；标签去重默认关）', String(live.length))
   const obs = live.find(
     (o) => o.options && Array.isArray(o.options.attributeFilter) &&
       o.options.attributeFilter.length === 1 &&
@@ -270,7 +270,15 @@ ok(attrs.get('data-ahig-transition') === '1', '切换动画开关默认开（v0.
   )
   ok(!!obs, '只监听 data-conversation-session（不监听 childList，避免流式输出时的常驻开销）')
   ok(obs && obs.options && obs.options.subtree === true && obs.options.childList !== true, 'subtree 开、childList 关')
-  const dedupeObs = live.find((o) => o.options && o.options.childList === true)
+  const thinkObs = live.find(
+    (o) => o.options && Array.isArray(o.options.attributeFilter) && o.options.attributeFilter.includes('data-state'),
+  )
+  ok(!!thinkObs, '思考流动画挂了自己的 observer（监听思考行状态/翻译切换/流式文本，v0.10.27）')
+  ok(thinkObs && thinkObs.options.subtree === true && thinkObs.options.childList === true && thinkObs.options.characterData === true,
+    '思考流 observer 开 subtree + childList + characterData（捕获流式追加），且只过滤思考相关属性')
+  const dedupeObs = live.find(
+    (o) => o.options && o.options.childList === true && !(Array.isArray(o.options.attributeFilter) && o.options.attributeFilter.includes('data-state')),
+  )
   ok(!dedupeObs, '标签去重默认不挂 observer（避免误藏别的插件视图）')
   // 模拟宿主切换会话：同一个节点只换属性值
   const body = {
@@ -394,9 +402,23 @@ globalThis.window.dshAppleHig.set({ drag: true })
 
 globalThis.window.dshAppleHig.set({ transition: false })
 ok(attrs.get('data-ahig-transition') === '0', '切换动画开关已关')
-ok(observers.filter((o) => !o.disconnected).length === 0, '关掉切换动画后不再留常驻 observer')
+{
+  const live = observers.filter((o) => !o.disconnected)
+  const trans = live.filter((o) => o.options && Array.isArray(o.options.attributeFilter) &&
+    o.options.attributeFilter.length === 1 && o.options.attributeFilter[0] === 'data-conversation-session')
+  ok(live.length === 1 && trans.length === 0, '关掉切换动画后撤掉它的 observer（思考流动画那份不受影响）')
+}
 globalThis.window.dshAppleHig.set({ transition: true })
-ok(observers.filter((o) => !o.disconnected).length === 1, '重新打开后又挂上（且只有一份）')
+{
+  const live = observers.filter((o) => !o.disconnected)
+  const trans = live.filter((o) => o.options && Array.isArray(o.options.attributeFilter) && o.options.attributeFilter[0] === 'data-conversation-session')
+  ok(live.length === 2 && trans.length === 1, '重新打开后又挂上（且只有一份）')
+}
+globalThis.window.dshAppleHig.set({ thinkingMotion: false })
+ok(attrs.get('data-ahig-thinking') === '0', '思考流逐字动画开关已关（属性为 0）')
+ok(observers.filter((o) => !o.disconnected).length === 1, '关掉思考动画后撤掉它的 observer')
+globalThis.window.dshAppleHig.set({ thinkingMotion: true })
+ok(attrs.get('data-ahig-thinking') === '1' && observers.filter((o) => !o.disconnected).length === 2, '重新打开思考动画后又挂上（且只有一份）')
 
 // v0.10.10：标签条改事件驱动——只挂一个 click（resize 交给 ResizeObserver），不再挂 document resize
 const tabClickCount = () => docListeners.filter((x) => x.type === 'click').length
